@@ -153,6 +153,8 @@
 
   function pseudoText(element, which) {
     const { content } = getComputedStyle(element, which);
+    // A counter shows a number or letter. Scripts cannot read which one, but it is a text.
+    if (content.includes('counter')) return '1';
     // CSS can give generated content its own text alternative: content: "★" / "Favourite"
     const match = / \/ "(.*)"$/s.exec(content) || /^"(.*)"/s.exec(content);
     return match ? spoken(match[1]) : '';

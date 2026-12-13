@@ -167,6 +167,7 @@ def test_link_without_name(snapshot, html):
         '<h2 id="title">News</h2>',
         '<a href="/"><input type="button" value="Home"></a>',
         "<style>a::before { content: '★' / 'Favourites' }</style><a href='/'></a>",
+        "<style>a::before { content: counter(note) }</style><a href='/'></a>",
     ],
 )
 def test_link_that_is_fine(snapshot, html):
