@@ -46,6 +46,19 @@ SCROLL_THROUGH = """async () => {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }"""
 
+# Edge prepares the whole page for a picture of its top, which takes very long on some pages.
+# Hiding what lies below the picture keeps its place in the layout, but nobody has to draw it.
+HIDE_BELOW_PICTURE = """(pictureHeight) => {
+  function hideIn(parent) {
+    for (const element of parent.children) {
+      const { top, bottom } = element.getBoundingClientRect();
+      if (top > pictureHeight) element.style.setProperty('visibility', 'hidden', 'important');
+      else if (bottom > pictureHeight) hideIn(element);
+    }
+  }
+  hideIn(document.body);
+}"""
+
 TOOK_TOO_LONG = "The page took too long to load, so the scan was stopped."
 TOO_LARGE = "This page loads too much data for one scan."
 NOT_A_PAGE = "This address does not lead to a web page, but to a file or something else."
@@ -251,7 +264,7 @@ def collect_facts(page: Page) -> Snapshot:
         raise ScanFailed(NOT_A_PAGE)
     page.evaluate(SCROLL_THROUGH)
     try:
-        return Snapshot.model_validate(page.evaluate(SNAPSHOT_SCRIPT))
+        return Snapshot.model_validate_json(page.evaluate(SNAPSHOT_SCRIPT))
     except PlaywrightError as error:
         if "TOO_MANY_ELEMENTS" in str(error):
             raise ScanFailed("This page has too many elements for one scan.") from None
@@ -263,6 +276,7 @@ def take_screenshot(page: Page) -> Screenshot | None:
     try:
         page_height = page.evaluate("document.documentElement.scrollHeight")
         height = min(max(page_height, VIEWPORT_HEIGHT), MAX_SCREENSHOT_HEIGHT)
+        page.evaluate(HIDE_BELOW_PICTURE, height)
         for quality in (80, 60, 40, 20):
             data = page.screenshot(
                 type="jpeg",

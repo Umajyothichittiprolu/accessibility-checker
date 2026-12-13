@@ -126,6 +126,12 @@ def test_picture_behind_a_solid_box_does_not_matter(snapshot):
     assert reviews(page) == []
 
 
+def test_small_icon_beside_the_text_does_not_matter(snapshot):
+    style = "background: url(x.svg) no-repeat right; background-size: 12px; padding-right: 16px"
+    page = snapshot(f'<a href="/" style="{style}; color: #000">Other website</a>')
+    assert color_contrast.check(page) == []
+
+
 def test_child_outside_its_parent_does_not_use_its_background(snapshot):
     # White text hangs below its black parent, on the white page: it cannot be read.
     page = snapshot("""

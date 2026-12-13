@@ -54,7 +54,7 @@ def snapshot():
 
         def take(body: str = "", head: str = "", html: str | None = None) -> Snapshot:
             page.set_content(html or PAGE.format(body=body, head=head))
-            return Snapshot.model_validate(page.evaluate(SNAPSHOT_SCRIPT))
+            return Snapshot.model_validate_json(page.evaluate(SNAPSHOT_SCRIPT))
 
         yield take
         browser.close()

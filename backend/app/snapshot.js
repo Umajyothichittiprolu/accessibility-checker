@@ -242,13 +242,20 @@
     return ['::before', '::after'].some((which) => {
       const style = getComputedStyle(element, which);
       if (style.content === 'none' || style.display === 'none') return false;
-      const paints = toRgba(style.backgroundColor)[3] > 0 || style.backgroundImage !== 'none';
+      const paints = toRgba(style.backgroundColor)[3] > 0 || hasBackgroundImage(style);
       return (
         paints &&
         parseFloat(style.width) >= box.width / 2 &&
         parseFloat(style.height) >= box.height / 2
       );
     });
+  }
+
+  /** A picture behind the text. A small icon beside the text does not count. */
+  function hasBackgroundImage(style) {
+    const isSmallIcon =
+      style.backgroundRepeat === 'no-repeat' && parseFloat(style.backgroundSize) <= 32;
+    return style.backgroundImage !== 'none' && !isSmallIcon;
   }
 
   const paintCache = new Map();
@@ -259,7 +266,7 @@
       paintCache.set(element, {
         background: toRgba(style.backgroundColor),
         opacity: Number(style.opacity),
-        image: style.backgroundImage !== 'none' || hasPaintedPseudo(element),
+        image: hasBackgroundImage(style) || hasPaintedPseudo(element),
         effects:
           style.mixBlendMode !== 'normal' ||
           style.filter !== 'none' ||
@@ -519,7 +526,8 @@
   window.scrollTo({ top: 0, behavior: 'instant' });
 
   const root = document.documentElement;
-  return {
+  // One long text travels from the browser to Python much faster than thousands of objects.
+  return JSON.stringify({
     title: clip(document.title, 300),
     lang: root.getAttribute('lang')?.toWellFormed() ?? null,
     rootHtml: snippetOf(root).replace(/>.*/s, '>'),
@@ -529,5 +537,5 @@
       selector: 'meta[name="viewport"]',
     })),
     elements: facts.map((item) => item.facts).filter(Boolean),
-  };
+  });
 };
