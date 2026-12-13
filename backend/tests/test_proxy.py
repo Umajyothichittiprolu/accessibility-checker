@@ -2,6 +2,8 @@
 
 import http.client
 import socket
+import threading
+import time
 
 import pytest
 
@@ -36,7 +38,7 @@ def test_passes_on_requests_and_answers():
         headers = {"X-Test": "!", "Proxy-Connection": "keep-alive"}
         assert ask(proxy, f"{site.url}/echo?a=1", "POST", b"hello", headers) == (201, b"hello!")
         assert site.requests == ["/echo?a=1"]
-        assert proxy.loaded_bytes == 6
+        assert proxy.transferred_bytes == 5 + 6  # both what was sent and the answer
 
 
 def test_tunnel_passes_on_both_ways():
@@ -121,6 +123,55 @@ def test_stops_when_too_much_is_loaded():
         assert proxy.is_over_limit
         assert ask(proxy, f"{site.url}/big")[0] == 403
         assert len(site.requests) == 1
+
+
+def test_stops_when_too_much_is_sent():
+    """The body is kept in memory for a moment, so a huge one must be refused at once."""
+    with local_server() as site, running_proxy(True, 100_000) as proxy:
+        assert ask(proxy, site.url, "POST", headers={"Content-Length": "999999999"})[0] == 403
+        assert proxy.is_over_limit
+        assert site.requests == []
+
+
+def test_negative_length_is_refused():
+    with local_server() as site, running_proxy(True, MANY_BYTES) as proxy:
+        assert ask(proxy, site.url, "POST", headers={"Content-Length": "-1"})[0] == 403
+
+
+def test_answer_in_chunks_has_no_second_length():
+    def answer(handler):
+        handler.send_response(200)
+        handler.send_header("Transfer-Encoding", "chunked")
+        handler.send_header("Content-Length", "1")  # wrong, and browsers ignore it here
+        handler.end_headers()
+        handler.wfile.write(b"5\r\nhello\r\n0\r\n\r\n")
+
+    with local_server({"/": answer}) as site, running_proxy(True, MANY_BYTES) as proxy:
+        assert ask(proxy, f"{site.url}/") == (200, b"hello")
+
+
+def test_endless_answer_ends_with_the_scan():
+    """A website that sends one byte now and then must not keep a thread busy for ever."""
+    ended = threading.Event()
+
+    def drip(handler):
+        handler.wfile.write(b"HTTP/1.1 200 OK\r\nX-Endless: ")
+        try:
+            while True:
+                handler.wfile.write(b"a")
+                time.sleep(0.05)
+        except OSError:
+            ended.set()
+
+    with local_server({"/": drip}) as site, running_proxy(True, MANY_BYTES) as proxy:
+        connection = socket.create_connection(proxy.server_address, timeout=5)
+        connection.sendall(f"GET {site.url}/ HTTP/1.1\r\n\r\n".encode())
+        while not site.requests:
+            time.sleep(0.05)
+        connection.close()
+        assert not ended.wait(0.5)
+        proxy.hang_up()
+        assert ended.wait(5)
 
 
 def test_many_connections_at_once_can_wait():

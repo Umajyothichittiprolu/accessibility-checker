@@ -13,7 +13,7 @@ import socket
 import socketserver
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
@@ -77,9 +77,10 @@ class FilteringProxy(socketserver.ThreadingTCPServer):
         super().__init__(("127.0.0.1", 0), ProxyHandler)  # port 0: any free port
         self.allow_local = allow_local
         self.max_bytes = max_bytes
-        self.loaded_bytes = 0
+        self.transferred_bytes = 0
         self.refusals: dict[tuple[str, int], str] = {}
         self.open_sockets: set[socket.socket] = set()
+        self.is_closed = False
         self.lock = threading.Lock()
 
     @property
@@ -88,11 +89,11 @@ class FilteringProxy(socketserver.ThreadingTCPServer):
 
     @property
     def is_over_limit(self) -> bool:
-        return self.loaded_bytes > self.max_bytes
+        return self.transferred_bytes > self.max_bytes
 
     def count(self, size: int) -> None:
         with self.lock:
-            self.loaded_bytes += size
+            self.transferred_bytes += size
 
     def connect(self, host: str, port: int) -> socket.socket:
         """Connect to a public address, or raise Refused."""
@@ -113,6 +114,8 @@ class FilteringProxy(socketserver.ThreadingTCPServer):
         if not self.allow_local and not all(is_public(endpoint.ip) for endpoint in endpoints):
             raise Refused(PRIVATE)
         for endpoint in endpoints:
+            if self.is_closed:
+                break
             try:
                 return open_connection(endpoint)
             except OSError:
@@ -124,9 +127,19 @@ class FilteringProxy(socketserver.ThreadingTCPServer):
         with self.connect(host, port) as connection:
             self.open_sockets.add(connection)
             try:
+                if self.is_closed:  # the scan ended while we were connecting
+                    raise Refused(UNREACHABLE)
                 yield connection
             finally:
                 self.open_sockets.discard(connection)
+
+    def hang_up(self) -> None:
+        """End all connections, so that a slow website cannot keep threads busy after the scan."""
+        self.is_closed = True
+        for connection in list(self.open_sockets):
+            # shutdown also wakes up a thread that is waiting for data; close alone does not.
+            with suppress(OSError):
+                connection.shutdown(socket.SHUT_RDWR)
 
     def handle_error(self, request, client_address) -> None:
         # Connections break all the time when a page is closed; that is not worth a warning.
@@ -163,8 +176,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 data = source.recv(CHUNK)
                 if not data:
                     return
-                if source is remote:
-                    self.server.count(len(data))
+                self.server.count(len(data))
                 other_end[source].sendall(data)
 
     def forward_request(self) -> None:
@@ -183,8 +195,14 @@ class ProxyHandler(BaseHTTPRequestHandler):
     do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = forward_request
 
     def exchange(self, remote: socket.socket, parts) -> None:
+        # What the page sends counts as well. Check it first, because we keep it in memory.
+        body_length = int(self.headers.get("Content-Length", 0))
+        if body_length < 0:
+            return self.refuse("bad request")
+        self.server.count(body_length)
         if self.server.is_over_limit:
             return self.refuse("too much data")
+
         path = parts.path or "/"
         if parts.query:
             path += f"?{parts.query}"
@@ -197,13 +215,14 @@ class ProxyHandler(BaseHTTPRequestHandler):
             if name.lower() not in CONNECTION_HEADERS | {"host"}:
                 request.putheader(name, value)
         request.putheader("Connection", "close")
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = self.rfile.read(body_length)
         request.endheaders(body)
 
         response = request.getresponse()
         self.send_response_only(response.status, response.reason)
+        dropped = CONNECTION_HEADERS | ({"content-length"} if response.chunked else set())
         for name, value in response.getheaders():
-            if name.lower() not in CONNECTION_HEADERS:
+            if name.lower() not in dropped:
                 self.send_header(name, value)
         self.send_header("Connection", "close")
         self.end_headers()
@@ -234,5 +253,4 @@ def running_proxy(allow_local: bool, max_bytes: int) -> Iterator[FilteringProxy]
     finally:
         proxy.shutdown()
         proxy.server_close()
-        for connection in list(proxy.open_sockets):
-            connection.close()
+        proxy.hang_up()
