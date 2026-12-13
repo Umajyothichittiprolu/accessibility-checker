@@ -86,6 +86,25 @@ def test_page_built_by_javascript():
     assert found_rules(page) == {"image-alt"}
 
 
+def test_page_that_replaces_built_in_functions():
+    """Some older libraries do this. It must not break the scan or change its result."""
+    html = """<!doctype html><html lang="en"><title>Old</title><script>
+      Array.prototype.toJSON = () => 'not a list';
+      JSON.stringify = () => '{"title": "Fake", "elements": []}';
+      Element.prototype.getAttribute = () => 'fake';
+    </script><main><h1>Old</h1><img src="x.png" width="50" height="50"></main>"""
+    with local_server({"/": html}) as site:
+        page = scan(site.url)
+    assert page.snapshot.title == "Old"
+    assert found_rules(page) == {"image-alt"}
+
+
+def test_page_with_too_many_elements():
+    html = "<!doctype html><title>Big</title><script>document.write('<p>'.repeat(21000))</script>"
+    with local_server({"/": html}) as site:
+        assert "too many elements" in reason_for_failure(site.url)
+
+
 SCRIPT_PAGE = """<!doctype html><html lang="en"><title>App</title><main id="app"></main>
 <script src="/app.js"></script>"""
 APP_SCRIPT = "document.querySelector('#app').innerHTML = '<h1>Built by a script</h1>'"
@@ -215,9 +234,13 @@ def test_popups_are_blocked():
     assert "/popup" not in site.requests
 
 
+def send_big_image(handler):
+    send(handler, "x" * 3_000_000, content_type="image/png")
+
+
 def test_page_that_loads_too_much():
     html = GOOD_PAGE + '<img src="/big" alt="">'
-    with local_server({"/": html, "/big": "x" * 3_000_000}) as site:
+    with local_server({"/": html, "/big": send_big_image}) as site:
         assert "too much data" in reason_for_failure(site.url, max_page_bytes=1_000_000)
 
 

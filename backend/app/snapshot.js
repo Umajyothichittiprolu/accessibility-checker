@@ -8,6 +8,7 @@
  */
 () => {
   const MAX_ELEMENTS = 20000;
+  const MAX_REFERENCES = 50; // ids in one attribute
   const SKIPPED = new Set(['script', 'style', 'noscript', 'template', 'head']);
   const FORM_CONTROLS = new Set(['input', 'select', 'textarea']);
   const PICTURES = new Set(['img', 'video', 'canvas', 'svg', 'iframe', 'object', 'embed']);
@@ -209,7 +210,8 @@
     const root = element.getRootNode();
     const found = [];
     const add = (attribute) => {
-      for (const id of (element.getAttribute(attribute) || '').split(/\s+/).filter(Boolean)) {
+      const ids = (element.getAttribute(attribute) || '').split(/\s+/).filter(Boolean);
+      for (const id of ids.slice(0, MAX_REFERENCES)) {
         found.push({ attribute, id: clip(id, 100), matches: countOfId(root, id) });
       }
     };
@@ -476,7 +478,7 @@
 
     return {
       tag: element.localName,
-      selector: selectorFor(element),
+      selector: clip(selectorFor(element), 1000),
       html: snippetOf(element),
       attributes,
       exposed: item.exposed,

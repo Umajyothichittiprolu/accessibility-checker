@@ -7,6 +7,7 @@ from pymongo import MongoClient
 
 from app.config import Settings
 from app.main import create_app
+from app.scanner import run_in_own_world
 from app.snapshot import SNAPSHOT_SCRIPT, Snapshot
 
 PAGE = """<!doctype html>
@@ -54,7 +55,7 @@ def snapshot():
 
         def take(body: str = "", head: str = "", html: str | None = None) -> Snapshot:
             page.set_content(html or PAGE.format(body=body, head=head))
-            return Snapshot.model_validate_json(page.evaluate(SNAPSHOT_SCRIPT))
+            return Snapshot.model_validate_json(run_in_own_world(page, SNAPSHOT_SCRIPT))
 
         yield take
         browser.close()

@@ -9,6 +9,7 @@ import signal
 import threading
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -27,6 +28,7 @@ WIDTH = 1280
 VIEWPORT_HEIGHT = 800
 MAX_SCREENSHOT_HEIGHT = 4000
 MAX_SCREENSHOT_BYTES = 1_000_000
+MAX_FACTS_LENGTH = 30_000_000  # characters; an ordinary page needs less than one million
 SETTLING_TIME = 1000  # milliseconds
 PAGE_TYPES = ("text/html", "application/xhtml+xml")
 
@@ -61,7 +63,15 @@ HIDE_BELOW_PICTURE = """(pictureHeight) => {
   hideIn(document.body);
 }"""
 
+# How the browser says that the page we were working with was replaced by another one.
+PAGE_HAS_MOVED_ON = (
+    "Execution context was destroyed",
+    "Cannot find context",
+    "No frame for given id",
+)
+
 TOOK_TOO_LONG = "The page took too long to load, so the scan was stopped."
+TOO_MANY_ELEMENTS = "This page has too many elements for one scan."
 TOO_LARGE = "This page loads too much data for one scan."
 NOT_A_PAGE = "This address does not lead to a web page, but to a file or something else."
 # Trying again cannot help when the proxy refused for one of these reasons.
@@ -277,7 +287,7 @@ def take_snapshot(page: Page, visit: Visit) -> Snapshot:
     try:
         return collect_facts(page)
     except PlaywrightError as error:
-        if "Execution context was destroyed" not in str(error):
+        if not any(message in str(error) for message in PAGE_HAS_MOVED_ON):
             raise
     # The page has just moved on to another address. Wait for that one and try again.
     page.wait_for_load_state("load")
@@ -289,12 +299,40 @@ def collect_facts(page: Page) -> Snapshot:
     if page.evaluate("document.contentType") not in PAGE_TYPES:
         raise ScanFailed(NOT_A_PAGE)
     page.evaluate(SCROLL_THROUGH)
+    facts = run_in_own_world(page, SNAPSHOT_SCRIPT)
+    if len(facts) > MAX_FACTS_LENGTH:
+        raise ScanFailed(TOO_MANY_ELEMENTS)
+    return Snapshot.model_validate_json(facts)
+
+
+def run_in_own_world(page: Page, script: str) -> str:
+    """Run a script that sees the page, but not the changes that the page made to JavaScript.
+
+    Some pages replace built-in functions such as JSON.stringify. With page.evaluate our script
+    would use those, and could fail or even be given a false result. Browser extensions work in
+    a separate "world" for the same reason.
+    """
+    session = page.context.new_cdp_session(page)
     try:
-        return Snapshot.model_validate_json(page.evaluate(SNAPSHOT_SCRIPT))
-    except PlaywrightError as error:
-        if "TOO_MANY_ELEMENTS" in str(error):
-            raise ScanFailed("This page has too many elements for one scan.") from None
-        raise
+        frame_id = session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
+        world = session.send("Page.createIsolatedWorld", {"frameId": frame_id})
+        answer = session.send(
+            "Runtime.evaluate",
+            {
+                "expression": f"({script.strip().removesuffix(';')})()",
+                "contextId": world["executionContextId"],
+                "returnByValue": True,
+            },
+        )
+    finally:
+        with suppress(PlaywrightError):  # the page may be gone already
+            session.detach()
+    if "exceptionDetails" in answer:
+        problem = answer["exceptionDetails"].get("exception", {}).get("description", "")
+        if "TOO_MANY_ELEMENTS" in problem:
+            raise ScanFailed(TOO_MANY_ELEMENTS)
+        raise PlaywrightError(problem)
+    return answer["result"]["value"]
 
 
 def take_screenshot(page: Page) -> Screenshot | None:
