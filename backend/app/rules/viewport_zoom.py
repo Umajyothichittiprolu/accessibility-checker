@@ -8,10 +8,8 @@ REQUIRED_ZOOM = 2
 
 
 def blocks_zoom(content: str) -> bool:
-    settings = {}
-    for part in re.split(r"[,;]", content.lower()):
-        key, _, value = part.partition("=")
-        settings[key.strip()] = value.strip()
+    # Browsers accept commas, semicolons and spaces between the settings.
+    settings = dict(re.findall(r"([^\s,;=]+)\s*=\s*([^\s,;=]+)", content.lower()))
 
     if settings.get("user-scalable") in ("no", "0"):
         return True

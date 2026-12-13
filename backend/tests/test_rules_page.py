@@ -53,6 +53,7 @@ def test_title_of_a_drawing_is_not_the_page_title(snapshot):
         ("width=device-width; User-Scalable = NO", True),
         ("width=device-width, user-scalable=0", True),
         ("width=device-width, maximum-scale=1.0", True),
+        ("width=device-width maximum-scale=1", True),  # spaces are enough between settings
     ],
 )
 def test_zoom(snapshot, content, blocked):
