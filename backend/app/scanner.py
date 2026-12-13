@@ -7,6 +7,8 @@ import logging
 import os
 import signal
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -62,6 +64,8 @@ HIDE_BELOW_PICTURE = """(pictureHeight) => {
 TOOK_TOO_LONG = "The page took too long to load, so the scan was stopped."
 TOO_LARGE = "This page loads too much data for one scan."
 NOT_A_PAGE = "This address does not lead to a web page, but to a file or something else."
+# Trying again cannot help when the proxy refused for one of these reasons.
+LASTING_REFUSALS = (filter_proxy.PRIVATE, filter_proxy.OTHER_PORT, filter_proxy.NOT_FOUND)
 REFUSALS = {
     filter_proxy.PRIVATE: (
         "The page leads to an address in a private network. It was blocked for safety."
@@ -171,6 +175,8 @@ def examine(browser: Browser, url: str, proxy: FilteringProxy, settings: Setting
     visit.open(url, settings.page_timeout_seconds)
     snapshot = take_snapshot(page, visit)
     visit.check()
+    if urlsplit(page.url).scheme not in ("http", "https"):
+        raise ScanFailed(NOT_A_PAGE)
     return ScannedPage(page.url, snapshot, take_screenshot(page))
 
 
@@ -184,6 +190,8 @@ class Visit:
         self.last_response: Response | None = None
         page.on("request", self._remember_request)
         page.on("response", self._remember_response)
+        self.has_missing_files = False
+        page.on("requestfailed", self._notice_missing_file)
 
     def _is_whole_page(self, request) -> bool:
         return request.is_navigation_request() and request.frame == self.page.main_frame
@@ -197,9 +205,29 @@ class Visit:
         if self._is_whole_page(response.request):
             self.last_response = response
 
+    def _notice_missing_file(self, request) -> None:
+        """Without its scripts and styles a page looks wrong, and so would our report."""
+        was_cancelled = "ERR_ABORTED" in (request.failure or "")
+        was_blocked = self._refusal_of(request.url) in LASTING_REFUSALS
+        if request.resource_type in ("script", "stylesheet"):
+            self.has_missing_files |= not was_cancelled and not was_blocked
+
+    def _refusal_of(self, url: str) -> str | None:
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        return self.proxy.refusals.get((parts.hostname, port))
+
     def open(self, url: str, timeout_seconds: float) -> None:
+        started = time.monotonic()
+        self._load(lambda limit: self.page.goto(url, timeout=limit), timeout_seconds)
+        time_left = timeout_seconds - (time.monotonic() - started)
+        # Loading once more often helps. Do not risk a good result when time is running out.
+        if self.has_missing_files and time_left > timeout_seconds / 2:
+            self._load(lambda limit: self.page.reload(timeout=limit), time_left)
+
+    def _load(self, load: Callable[[float], object], timeout_seconds: float) -> None:
         try:
-            self.page.goto(url, wait_until="load", timeout=timeout_seconds * 1000)
+            load(timeout_seconds * 1000)
             self.page.wait_for_timeout(SETTLING_TIME)
         except PlaywrightTimeout:
             self.check()
@@ -213,9 +241,7 @@ class Visit:
         """Raise ScanFailed when the page we are on now is not a normal page."""
         if self.proxy.is_over_limit:
             raise ScanFailed(TOO_LARGE)
-        parts = urlsplit(self.last_url)
-        port = parts.port or (443 if parts.scheme == "https" else 80)
-        reason = self.proxy.refusals.get((parts.hostname, port))
+        reason = self._refusal_of(self.last_url)
         # A site may have several connections; only a missing answer means it was refused.
         was_answered = self.last_response is not None and self.last_response.status != 403
         if reason and not was_answered:

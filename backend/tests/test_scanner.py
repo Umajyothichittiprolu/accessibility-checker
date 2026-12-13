@@ -86,6 +86,42 @@ def test_page_built_by_javascript():
     assert found_rules(page) == {"image-alt"}
 
 
+SCRIPT_PAGE = """<!doctype html><html lang="en"><title>App</title><main id="app"></main>
+<script src="/app.js"></script>"""
+APP_SCRIPT = "document.querySelector('#app').innerHTML = '<h1>Built by a script</h1>'"
+
+
+def broken_answers(count):
+    """Answers with a script, but breaks off in the middle the first times."""
+    left = [None] * count
+
+    def answer(handler):
+        if not left:
+            return send(handler, APP_SCRIPT, content_type="text/javascript")
+        left.pop()
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/javascript")
+        handler.send_header("Content-Length", str(len(APP_SCRIPT)))
+        handler.end_headers()
+        handler.wfile.write(APP_SCRIPT[:10].encode())
+
+    return answer
+
+
+def test_page_is_loaded_again_when_a_script_is_missing():
+    with local_server({"/": SCRIPT_PAGE, "/app.js": broken_answers(1)}) as site:
+        page = scan(site.url)
+    assert found_rules(page) == set()
+    assert site.requests.count("/") == 2
+
+
+def test_page_is_loaded_again_only_once():
+    with local_server({"/": SCRIPT_PAGE, "/app.js": broken_answers(99)}) as site:
+        page = scan(site.url)
+    assert found_rules(page) == {"heading-order"}
+    assert site.requests.count("/") == 2
+
+
 def test_redirects_are_followed():
     def redirect(handler):
         send(handler, "", 302, Location="/new")

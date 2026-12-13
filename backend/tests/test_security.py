@@ -158,6 +158,7 @@ def test_page_cannot_reach_a_private_address(internet, secret, attack):
         else:
             scan("http://public.example/")
         assert site.requests[0] == "/"  # the page itself was opened
+        assert site.requests.count("/") == 1  # a blocked file is no reason to load it again
         assert secret.arrivals == []
 
         # The same page without the protection: now the secret server is reached.
