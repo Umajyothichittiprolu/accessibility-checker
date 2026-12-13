@@ -37,7 +37,9 @@
           <app-severity-marker [severity]="severity" />
           {{ labels[severity] }}
         </p>
-        <p class="count-meaning">{{ severityMeanings[severity] }}</p>
+        <p class="count-meaning">
+          {{ scan().counts[severity] ? severityMeanings[severity] : 'None found.' }}
+        </p>
       </li>
     }
   </ul>
