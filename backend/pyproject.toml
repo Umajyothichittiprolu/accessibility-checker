@@ -1,0 +1,17 @@
+# Settings for the development tools. The app's own settings live in app/config.py.
+
+[tool.ruff]
+line-length = 100
+# One version behind ours: this keeps the familiar spelling "except (A, B):".
+target-version = "py313"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, likely bugs, newer syntax, simplifications
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["SIM905"] # a long list of words is easier to read as one split text
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# The test client works with httpx; Starlette only announces that this will change one day.
+filterwarnings = ["ignore:Using `httpx`:DeprecationWarning"]
