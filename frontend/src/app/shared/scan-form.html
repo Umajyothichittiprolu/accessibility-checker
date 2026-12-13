@@ -1,0 +1,25 @@
+<form novalidate (submit)="$event.preventDefault(); submit()">
+  <label class="form-label" for="scan-address">Web address</label>
+  <div class="row">
+    <input
+      #field
+      id="scan-address"
+      class="form-control"
+      type="text"
+      inputmode="url"
+      autocomplete="url"
+      autocapitalize="none"
+      spellcheck="false"
+      [formControl]="address"
+      [attr.aria-invalid]="error() ? true : null"
+      aria-describedby="scan-address-hint scan-address-error"
+    />
+    <button type="submit" class="btn btn-primary" [attr.aria-disabled]="sending() || null">
+      {{ sending() ? 'Starting…' : 'Check this page' }}
+    </button>
+  </div>
+  <p id="scan-address-error" class="error" role="alert">{{ error() }}</p>
+  <p id="scan-address-hint" class="form-text">
+    Example: example.com/contact. The page must be open to the public.
+  </p>
+</form>

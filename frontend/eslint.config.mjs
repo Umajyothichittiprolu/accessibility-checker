@@ -39,7 +39,11 @@ export default defineConfig([
   {
     // Small test components need no tuning.
     files: ['src/**/*.spec.ts'],
-    rules: { '@angular-eslint/prefer-on-push-component-change-detection': 'off' },
+    rules: {
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
+      // If an element is missing, the test should simply fail.
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
   },
   {
     files: ['src/**/*.html'],
