@@ -108,6 +108,7 @@ def test_text_that_is_exempt_or_not_visible(snapshot, html):
         '<p style="background: linear-gradient(red, blue); background-clip: text; '
         'color: transparent">Gradient text</p>',
         '<p style="color: #eee; text-shadow: 0 0 4px #000">With a shadow</p>',
+        '<p style="color: #fff">Perhaps hidden on purpose</p>',
     ],
 )
 def test_undecidable_text_needs_a_person(snapshot, html):
@@ -126,6 +127,25 @@ def test_picture_behind_a_solid_box_does_not_matter(snapshot):
     assert reviews(page) == []
 
 
+@pytest.mark.parametrize("part", ["tr", "thead"])
+def test_colour_of_a_table_row_lies_behind_its_cells(snapshot, part):
+    page = snapshot(f"""<style>{part} {{ background: #123 }} th {{ color: #fff }}</style>
+        <table><thead><tr><th>Day</th><th style="color: #456">Hours</th></tr></thead></table>""")
+    (found,) = issues(page)
+    assert "Hours" in found.html
+    assert found.contrast.background == "#112233"
+    assert reviews(page) == []
+
+
+def test_empty_page_with_a_dark_scheme_is_dark(snapshot):
+    style = "<style>:root { color-scheme: dark }</style>"
+    html = (
+        '<!doctype html><html lang="en">{}<p>Light text</p><p style="color: #333">Dark</p></html>'
+    )
+    (found,) = issues(snapshot(html=html.format(style)))
+    assert "Dark" in found.html
+
+
 def test_small_icon_beside_the_text_does_not_matter(snapshot):
     style = "background: url(x.svg) no-repeat right; background-size: 12px; padding-right: 16px"
     page = snapshot(f'<a href="/" style="{style}; color: #000">Other website</a>')
@@ -133,10 +153,10 @@ def test_small_icon_beside_the_text_does_not_matter(snapshot):
 
 
 def test_child_outside_its_parent_does_not_use_its_background(snapshot):
-    # White text hangs below its black parent, on the white page: it cannot be read.
+    # Nearly white text hangs below its black parent, on the white page: it cannot be read.
     page = snapshot("""
         <div style="background: #000; height: 20px; position: relative">
-          <p style="color: #fff; position: absolute; top: 60px; margin: 0">Text</p>
+          <p style="color: #eee; position: absolute; top: 60px; margin: 0">Text</p>
         </div>
     """)
     (found,) = issues(page)

@@ -54,6 +54,9 @@ def check_text(element: PageElement, text: TextFacts) -> Finding | None:
     foreground, background = colors
     if text.color[3] == 0 and not text.effects:
         return None  # fully transparent text is not meant to be seen
+    if to_hex(foreground) == to_hex(background) and not text.effects:
+        message = "This text has the colour of its background. Please check if that is on purpose."
+        return finding(element, message, needs_review=True)
     required = required_ratio(text)
     ratio = contrast_ratio(foreground, background)
     if ratio >= required:

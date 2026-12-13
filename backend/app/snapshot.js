@@ -278,6 +278,7 @@
   }
 
   const paintCache = new Map();
+  let emptyPageColor; // filled in below
 
   function paintOf(element) {
     if (!paintCache.has(element)) {
@@ -330,6 +331,21 @@
     return [rect.left + rect.width / 2, rect.top + rect.height / 2];
   }
 
+  /** Everything the browser draws at a point, from front to back. */
+  function elementsAt(root, point) {
+    return root.elementsFromPoint(...point).flatMap((node) => {
+      if (getComputedStyle(node).display !== 'table-cell') return [node];
+      // The browser leaves out table rows, although their colour lies behind the cells.
+      const rows = [];
+      let parent = parentOf.get(node);
+      while (parent && /^table-(row|header|footer)/.test(getComputedStyle(parent).display)) {
+        rows.push(parent);
+        parent = parentOf.get(parent);
+      }
+      return [node, ...rows];
+    });
+  }
+
   /** Does something that is not a parent lie between the text and its solid background? */
   function hasStrangerBehind(below, chain) {
     for (const node of below) {
@@ -356,7 +372,7 @@
     const behind = new Set();
     let overlaps = false;
     for (const root of new Set(chain.map((node) => node.getRootNode()))) {
-      const stack = root.elementsFromPoint(...point);
+      const stack = elementsAt(root, point);
       const below = stack.slice(stack.findIndex((node) => chain.includes(node)));
       below.forEach((node) => behind.add(node));
       overlaps ||= hasStrangerBehind(below, chain);
@@ -373,6 +389,9 @@
         image: counts && paint.image,
       };
     });
+
+    // Last comes the empty page itself: white, or nearly black if the page asks for a dark scheme.
+    layers.push({ background: emptyPageColor, opacity: 1, image: false });
 
     return {
       color: toRgba(style.webkitTextFillColor),
@@ -523,11 +542,15 @@
   visit(document.documentElement, {});
   const facts = collected.map((item) => ({ ...item, facts: factsOf(item) }));
 
-  // elementsFromPoint skips elements that ignore the mouse, so switch that off for a moment.
-  const clickable = new CSSStyleSheet();
-  clickable.replaceSync('* { pointer-events: auto !important; }');
+  // Two styles for a moment: elementsFromPoint skips elements that ignore the mouse, so switch
+  // that off, and an outline colour that nobody sees tells us the colour of an empty page.
+  const helper = new CSSStyleSheet();
+  helper.replaceSync(
+    '* { pointer-events: auto !important; } :root { outline-color: Canvas !important; }',
+  );
   const roots = new Set(collected.map(({ element }) => element.getRootNode()));
-  for (const root of roots) root.adoptedStyleSheets = [...root.adoptedStyleSheets, clickable];
+  for (const root of roots) root.adoptedStyleSheets = [...root.adoptedStyleSheets, helper];
+  emptyPageColor = toRgba(getComputedStyle(document.documentElement).outlineColor);
 
   for (const { element, canBeSeen, hasText, facts: found } of facts) {
     if (!found || !canBeSeen) continue;
@@ -541,7 +564,7 @@
   }
 
   for (const root of roots) {
-    root.adoptedStyleSheets = root.adoptedStyleSheets.filter((sheet) => sheet !== clickable);
+    root.adoptedStyleSheets = root.adoptedStyleSheets.filter((sheet) => sheet !== helper);
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
 
