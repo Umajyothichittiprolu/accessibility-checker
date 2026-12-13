@@ -517,7 +517,6 @@
 
   const root = document.documentElement;
   return {
-    contentType: document.contentType,
     title: document.title,
     lang: root.getAttribute('lang'),
     rootHtml: snippetOf(root).replace(/>.*/s, '>'),

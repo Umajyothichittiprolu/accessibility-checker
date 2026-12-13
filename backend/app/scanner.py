@@ -1,0 +1,280 @@
+"""Opens a page in Edge and collects what the rules need: the facts and a screenshot.
+
+This uses Playwright's synchronous API, so it blocks and has to run in a thread of its own.
+"""
+
+import logging
+import os
+import signal
+import threading
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Browser, Page, Response, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+from app import proxy as filter_proxy
+from app.config import Settings
+from app.proxy import FilteringProxy, running_proxy
+from app.snapshot import SNAPSHOT_SCRIPT, Snapshot
+
+log = logging.getLogger(__name__)
+
+WIDTH = 1280
+VIEWPORT_HEIGHT = 800
+MAX_SCREENSHOT_HEIGHT = 4000
+MAX_SCREENSHOT_BYTES = 1_000_000
+SETTLING_TIME = 1000  # milliseconds
+PAGE_TYPES = ("text/html", "application/xhtml+xml")
+
+BROWSER_ARGUMENTS = [
+    # These two ways of talking to the internet could go around the proxy.
+    "--disable-quic",
+    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+    # The browser itself must not look up any name; only the proxy does.
+    "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+]
+
+# Scroll down and back, because many pages load or show parts only when they come into view.
+SCROLL_THROUGH = """async () => {
+  const bottom = Math.min(document.documentElement.scrollHeight, 12000);
+  for (let y = 0; y < bottom; y += 800) {
+    window.scrollTo({ top: y, behavior: 'instant' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}"""
+
+TOOK_TOO_LONG = "The page took too long to load, so the scan was stopped."
+TOO_LARGE = "This page loads too much data for one scan."
+NOT_A_PAGE = "This address does not lead to a web page, but to a file or something else."
+REFUSALS = {
+    filter_proxy.PRIVATE: (
+        "The page leads to an address in a private network. It was blocked for safety."
+    ),
+    filter_proxy.OTHER_PORT: (
+        "The page leads to an unusual port. Only the standard ports 80 and 443 can be checked."
+    ),
+    filter_proxy.NOT_FOUND: "This address was not found. Please check the spelling.",
+    filter_proxy.UNREACHABLE: "The website did not accept the connection.",
+}
+
+
+class ScanFailed(Exception):
+    """The page cannot be checked. The message is written for the person who asked for it."""
+
+
+@dataclass(frozen=True)
+class Screenshot:
+    data: bytes
+    width: int
+    height: int
+
+
+@dataclass(frozen=True)
+class ScannedPage:
+    final_url: str
+    snapshot: Snapshot
+    screenshot: Screenshot | None
+
+
+class EmergencyStop:
+    """Ends the browser from outside.
+
+    A page with an endless loop freezes the browser, and our thread then waits for ever.
+    Ending the Edge process is the only sure way out; the waiting call fails and we go on.
+    """
+
+    def __init__(self) -> None:
+        self.was_used = False
+        self._process_id: int | None = None
+        self._lock = threading.Lock()
+
+    def watch(self, browser: Browser) -> None:
+        session = browser.new_browser_cdp_session()
+        processes = session.send("SystemInfo.getProcessInfo")["processInfo"]
+        with self._lock:
+            self._process_id = next(item["id"] for item in processes if item["type"] == "browser")
+        if self.was_used:  # somebody pressed it while the browser was starting
+            self.press()
+
+    def forget(self) -> None:
+        with self._lock:
+            self._process_id = None
+
+    def press(self) -> None:
+        with self._lock:
+            self.was_used = True
+            if self._process_id is not None:
+                os.kill(self._process_id, signal.SIGTERM)
+                self._process_id = None
+
+
+def scan_page(url: str, settings: Settings, stop: EmergencyStop) -> ScannedPage:
+    """Open the page and examine it. Raises ScanFailed with a friendly reason."""
+    seconds = settings.page_timeout_seconds + settings.examine_timeout_seconds
+    timer = threading.Timer(seconds, stop.press)
+    with running_proxy(settings.allow_local_sites, settings.max_page_bytes) as proxy:
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(
+                    channel="msedge",
+                    headless=True,
+                    chromium_sandbox=True,
+                    args=BROWSER_ARGUMENTS,
+                    # Playwright normally allows pop-ups; we want the browser to block them.
+                    ignore_default_args=["--disable-popup-blocking"],
+                    # Browsers skip the proxy for localhost unless "<-loopback>" forbids it.
+                    proxy={"server": proxy.url, "bypass": "<-loopback>"},
+                )
+                try:
+                    stop.watch(browser)
+                    timer.start()
+                    return examine(browser, url, proxy, settings)
+                finally:
+                    timer.cancel()
+                    stop.forget()
+                    browser.close()
+        except PlaywrightError as error:
+            if stop.was_used:
+                raise ScanFailed(TOOK_TOO_LONG) from None
+            log.warning("The browser stopped the scan: %s", error)
+            raise ScanFailed("The browser could not open this page.") from error
+
+
+def examine(browser: Browser, url: str, proxy: FilteringProxy, settings: Settings) -> ScannedPage:
+    # A context is like a new private window: no cookies, history or stored data.
+    context = browser.new_context(
+        viewport={"width": WIDTH, "height": VIEWPORT_HEIGHT},
+        accept_downloads=False,
+        service_workers="block",
+        reduced_motion="reduce",
+    )
+    page = context.new_page()
+    context.on("page", lambda popup: popup.close())
+    visit = Visit(page, proxy)
+
+    visit.open(url, settings.page_timeout_seconds)
+    snapshot = take_snapshot(page, visit)
+    visit.check()
+    return ScannedPage(page.url, snapshot, take_screenshot(page))
+
+
+class Visit:
+    """Follows the page through its redirects and knows why it could not be opened."""
+
+    def __init__(self, page: Page, proxy: FilteringProxy):
+        self.page = page
+        self.proxy = proxy
+        self.last_url = ""
+        self.last_response: Response | None = None
+        page.on("request", self._remember_request)
+        page.on("response", self._remember_response)
+
+    def _is_whole_page(self, request) -> bool:
+        return request.is_navigation_request() and request.frame == self.page.main_frame
+
+    def _remember_request(self, request) -> None:
+        if self._is_whole_page(request):
+            self.last_url = request.url
+            self.last_response = None
+
+    def _remember_response(self, response: Response) -> None:
+        if self._is_whole_page(response.request):
+            self.last_response = response
+
+    def open(self, url: str, timeout_seconds: float) -> None:
+        try:
+            self.page.goto(url, wait_until="load", timeout=timeout_seconds * 1000)
+            self.page.wait_for_timeout(SETTLING_TIME)
+        except PlaywrightTimeout:
+            self.check()
+            raise ScanFailed(TOOK_TOO_LONG) from None
+        except PlaywrightError as error:
+            self.check()
+            raise ScanFailed(explain(str(error))) from error
+        self.check()
+
+    def check(self) -> None:
+        """Raise ScanFailed when the page we are on now is not a normal page."""
+        if self.proxy.is_over_limit:
+            raise ScanFailed(TOO_LARGE)
+        parts = urlsplit(self.last_url)
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        reason = self.proxy.refusals.get((parts.hostname, port))
+        # A site may have several connections; only a missing answer means it was refused.
+        was_answered = self.last_response is not None and self.last_response.status != 403
+        if reason and not was_answered:
+            raise ScanFailed(REFUSALS[reason])
+        if self.last_response is not None and self.last_response.status >= 400:
+            raise ScanFailed(explain_status(self.last_response.status))
+
+
+def explain(error: str) -> str:
+    """Turn the browser's technical message into one that everybody understands."""
+    if "ERR_ABORTED" in error or "Download is starting" in error:
+        return NOT_A_PAGE
+    if "ERR_CERT" in error or "ERR_SSL" in error:
+        return "The website has a problem with its security certificate."
+    if "ERR_TOO_MANY_REDIRECTS" in error:
+        return "The website keeps redirecting and never arrives at a page."
+    if "ERR_TIMED_OUT" in error or "ERR_CONNECTION_TIMED_OUT" in error:
+        return TOOK_TOO_LONG
+    return "The website did not answer with a page."
+
+
+def explain_status(status: int) -> str:
+    if status in (401, 403):
+        return f"The website refused to show this page (error {status})."
+    if status in (404, 410):
+        return f"The website says that this page does not exist (error {status})."
+    if status == 429:
+        return "The website received too many requests. Please try again later (error 429)."
+    return f"The website answered with an error page instead of the page (error {status})."
+
+
+def take_snapshot(page: Page, visit: Visit) -> Snapshot:
+    try:
+        return collect_facts(page)
+    except PlaywrightError as error:
+        if "Execution context was destroyed" not in str(error):
+            raise
+    # The page has just moved on to another address. Wait for that one and try again.
+    page.wait_for_load_state("load")
+    visit.check()
+    return collect_facts(page)
+
+
+def collect_facts(page: Page) -> Snapshot:
+    if page.evaluate("document.contentType") not in PAGE_TYPES:
+        raise ScanFailed(NOT_A_PAGE)
+    page.evaluate(SCROLL_THROUGH)
+    try:
+        return Snapshot.model_validate(page.evaluate(SNAPSHOT_SCRIPT))
+    except PlaywrightError as error:
+        if "TOO_MANY_ELEMENTS" in str(error):
+            raise ScanFailed("This page has too many elements for one scan.") from None
+        raise
+
+
+def take_screenshot(page: Page) -> Screenshot | None:
+    """A picture of the page from the top, or None: a scan is useful without it too."""
+    try:
+        page_height = page.evaluate("document.documentElement.scrollHeight")
+        height = min(max(page_height, VIEWPORT_HEIGHT), MAX_SCREENSHOT_HEIGHT)
+        for quality in (80, 60, 40, 20):
+            data = page.screenshot(
+                type="jpeg",
+                quality=quality,
+                full_page=True,
+                clip={"x": 0, "y": 0, "width": WIDTH, "height": height},
+                animations="disabled",
+                timeout=10_000,
+            )
+            if len(data) <= MAX_SCREENSHOT_BYTES:
+                break
+        return Screenshot(data, WIDTH, height)
+    except PlaywrightTimeout:
+        log.warning("No screenshot: it took too long")
+        return None

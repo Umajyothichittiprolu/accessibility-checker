@@ -224,7 +224,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
 @contextmanager
 def running_proxy(allow_local: bool, max_bytes: int) -> Iterator[FilteringProxy]:
     proxy = FilteringProxy(allow_local, max_bytes)
-    thread = threading.Thread(target=proxy.serve_forever, name="filtering-proxy", daemon=True)
+    thread = threading.Thread(target=proxy.serve_forever, args=(0.1,), daemon=True)
     thread.start()
     try:
         yield proxy

@@ -6,7 +6,6 @@ def test_page_facts(snapshot):
     page = snapshot(head='<meta name="viewport" content="width=device-width">')
     assert page.title == "Test page"
     assert page.lang == "en"
-    assert page.content_type == "text/html"
     assert page.viewports[0].content == "width=device-width"
 
 

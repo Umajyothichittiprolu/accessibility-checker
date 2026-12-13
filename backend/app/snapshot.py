@@ -94,7 +94,6 @@ class Viewport(Facts):
 
 
 class Snapshot(Facts):
-    content_type: str
     title: str
     lang: str | None
     root_html: str
