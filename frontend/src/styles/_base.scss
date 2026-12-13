@@ -35,6 +35,7 @@ h4 {
 // when somebody enlarges text in the browser.
 h1 {
   font-size: clamp(2.25rem, 1.5rem + 3.4vw, $h1-font-size);
+  width: fit-content; // the focus ring after a page change fits the words
   word-spacing: 0.06em;
 }
 
