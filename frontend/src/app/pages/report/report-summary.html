@@ -18,9 +18,13 @@
       <p>
         {{ change() }} on
         <a [routerLink]="['/scans', previous.id]">{{ previous.createdAt | date: 'd MMM y' }}</a>.
-        Since then, {{ previous.newCount }}
-        {{ previous.newCount === 1 ? 'problem' : 'problems' }} appeared and
-        {{ previous.fixedCount }} went away.
+        @if (previous.newCount || previous.fixedCount) {
+          Since then, {{ previous.newCount }}
+          {{ previous.newCount === 1 ? 'problem' : 'problems' }} appeared and
+          {{ previous.fixedCount }} went away.
+        } @else {
+          No problem appeared or went away since then.
+        }
       </p>
     }
     <app-trend-chart [scanId]="scan().id" />
