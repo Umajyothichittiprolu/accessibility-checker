@@ -1,0 +1,83 @@
+<div class="bar">
+  <h3 id="board-title">Screenshot</h3>
+  @if (!imageFailed()) {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-primary"
+      [attr.aria-pressed]="actualSize()"
+      (click)="actualSize.set(!actualSize())"
+    >
+      Actual size
+    </button>
+  }
+</div>
+
+<div #scroller class="scroller" role="region" aria-labelledby="board-title" tabindex="0">
+  @if (imageFailed()) {
+    <p class="failed">
+      The screenshot could not be loaded. The list has all problems, also without the picture.
+    </p>
+  } @else {
+    <!-- The fixed shape keeps the layout still while the picture loads. -->
+    <div
+      #sheet
+      class="sheet"
+      [style.width.px]="actualSize() ? screenshot().width : null"
+      [style.aspect-ratio]="screenshot().width + ' / ' + screenshot().height"
+    >
+      <img
+        [src]="screenshot().url"
+        [alt]="'Screenshot of ' + host() + '. The list describes every marked problem in words.'"
+        (error)="imageFailed.set(true)"
+      />
+
+      @if (state.selectedFinding()?.marker; as marker) {
+        <div
+          class="highlight"
+          [style.left.%]="marker.left"
+          [style.top.%]="marker.top"
+          [style.width.%]="marker.width"
+          [style.height.%]="marker.height"
+        ></div>
+      }
+
+      <div role="group" aria-label="Markers on the screenshot. The arrow keys move between them.">
+        @for (group of groups(); track group.findings[0].number; let index = $index) {
+          <button
+            #marker
+            type="button"
+            class="marker"
+            [class.selected]="isSelected(group)"
+            [class.stack]="group.findings.length > 1"
+            [style.left.%]="group.left"
+            [style.top.%]="group.top"
+            [tabindex]="index === tabStop() ? 0 : -1"
+            [attr.aria-label]="label(group)"
+            [attr.aria-pressed]="isSelected(group)"
+            (click)="press(group)"
+            (focus)="rememberFocus(group)"
+            (keydown)="moveFocus($event, index)"
+          >
+            @let shown = shownFinding(group);
+            <app-severity-marker [severity]="shown.issue.severity">{{
+              shown.number
+            }}</app-severity-marker>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (!imageFailed()) {
+  <app-finding-panel [groups]="groups()" />
+}
+
+@if (unmarkedCount(); as count) {
+  <p class="unmarked">
+    {{ count }} more {{ count === 1 ? 'problem has' : 'problems have' }} no marker, because
+    {{ count === 1 ? 'it concerns' : 'they concern' }} the whole page or
+    {{ count === 1 ? 'lies' : 'lie' }} outside the screenshot. The list has
+    {{ count === 1 ? 'it' : 'them' }} all the same.
+  </p>
+}

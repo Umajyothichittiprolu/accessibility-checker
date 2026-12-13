@@ -5,6 +5,9 @@
   @if (scan().issues.length) {
     <app-severity-filter />
     <div class="columns">
+      @if (scan().screenshot; as screenshot) {
+        <app-screenshot-board [screenshot]="screenshot" [host]="scan().host" />
+      }
       <app-issue-list />
     </div>
   } @else {

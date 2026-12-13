@@ -1,0 +1,39 @@
+@use 'tools' as *;
+
+:host {
+  display: block;
+  padding: 0.875rem 1rem 1rem;
+  border: 2px solid $ink;
+}
+
+.note {
+  // Room for the usual two lines, so the buttons below stay in place.
+  min-height: 5.25rem;
+
+  p {
+    margin-bottom: 0.25rem;
+  }
+}
+
+.head {
+  display: flex;
+  gap: 0.625rem;
+
+  small {
+    margin-left: 0.25rem;
+    font-size: $small-font-size;
+    color: $muted;
+  }
+}
+
+.group {
+  font-size: $small-font-size;
+  color: $muted;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

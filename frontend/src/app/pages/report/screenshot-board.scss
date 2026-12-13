@@ -1,0 +1,134 @@
+@use 'tools' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+  }
+
+  [aria-pressed='true'] {
+    --bs-btn-bg: #{$highlighter};
+
+    box-shadow: inset 0 -4px $ink;
+  }
+}
+
+.scroller {
+  @include board-grid;
+
+  position: relative;
+  min-height: 12rem;
+  padding: 1.75rem;
+  overflow: auto;
+  overscroll-behavior: auto;
+  scroll-behavior: smooth;
+
+  // Phones: leave room on the screen for the panel below.
+  max-height: 60vh;
+
+  @include media-breakpoint-up(lg) {
+    flex: 0 1 auto;
+    max-height: none;
+  }
+}
+
+.sheet {
+  @include crop-marks;
+
+  position: relative;
+  width: 100%;
+  background: $white;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.failed {
+  padding: 1.5rem;
+  margin: 0;
+  background: $white;
+}
+
+// Highlighter over the selected element, like on paper.
+.highlight {
+  position: absolute;
+  min-width: 10px;
+  min-height: 10px;
+  pointer-events: none;
+  background: rgba($highlighter, 0.35);
+  outline: 3px solid $ink;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 7px $highlighter;
+}
+
+.marker {
+  position: absolute;
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 0;
+
+  // Mostly outside the top left corner, so it does not cover small elements.
+  transform: translate(-85%, -85%);
+
+  // Bigger than it looks, for fingers.
+  &::after {
+    position: absolute;
+    inset: -3px;
+    content: '';
+  }
+
+  app-severity-marker {
+    // A white edge keeps markers visible on any page.
+    outline: 2px solid $white;
+  }
+
+  &:hover app-severity-marker {
+    color: $ink;
+    background: $highlighter;
+    border-color: $ink;
+  }
+
+  &:focus-visible {
+    z-index: 3;
+  }
+}
+
+// Several findings in one place look like a pile of tags.
+.stack app-severity-marker {
+  box-shadow:
+    4px 4px 0 -1px $white,
+    4px 4px 0 1px $ink;
+}
+
+.selected {
+  z-index: 2;
+
+  app-severity-marker {
+    min-width: 2rem;
+    height: 2rem;
+    font-size: 1rem;
+    color: $ink;
+    background: $highlighter;
+    border: 3px solid $ink;
+  }
+}
+
+.unmarked {
+  margin: 0.75rem 0 0;
+  font-size: $small-font-size;
+  color: $muted;
+}

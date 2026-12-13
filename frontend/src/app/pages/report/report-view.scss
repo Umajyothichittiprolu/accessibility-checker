@@ -4,8 +4,32 @@ section {
   margin-top: 4rem;
 }
 
+// The page on the left and the notes on the right, like a marked-up proof.
 .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); // lets the wide screenshot scroll inside its frame
+  gap: 2.5rem;
   margin-top: 1.5rem;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: start;
+
+    // The screenshot stays in view while the list scrolls. It leaves room for
+    // the filter above, so the note below it is visible from the start.
+    app-screenshot-board {
+      position: sticky;
+      top: 1rem;
+      max-height: calc(100vh - 9.5rem);
+      min-height: 26rem;
+    }
+
+    // Without a screenshot the list uses the whole width.
+    app-issue-list:only-child {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 details {

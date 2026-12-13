@@ -1,0 +1,41 @@
+<div class="note" aria-live="polite" aria-atomic="true">
+  @if (selected(); as finding) {
+    <p class="head">
+      <app-severity-marker [severity]="finding.issue.severity">{{
+        finding.number
+      }}</app-severity-marker>
+      <span>
+        <strong>{{ finding.issue.title }}</strong>
+        <small>{{ labels[finding.issue.severity] }}</small>
+      </span>
+    </p>
+    <p>{{ finding.element.message }}</p>
+    @if (placeInGroup(); as place) {
+      <p class="group">{{ place.index }} of {{ place.size }} problems close together here.</p>
+    }
+  } @else if (hasMarkers()) {
+    <p>Choose a number on the screenshot to see the problem there.</p>
+  } @else {
+    <p>None of these problems has a place on the screenshot.</p>
+  }
+</div>
+
+@if (hasMarkers()) {
+  <div class="buttons">
+    <button type="button" class="btn btn-sm btn-outline-primary" (click)="step(-1)">
+      Previous<span class="visually-hidden"> marker</span>
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-primary" (click)="step(1)">
+      Next<span class="visually-hidden"> marker</span>
+    </button>
+    @if (selected(); as finding) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        (click)="state.showInList(finding.number)"
+      >
+        How to fix it
+      </button>
+    }
+  </div>
+}
