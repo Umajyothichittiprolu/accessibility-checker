@@ -37,6 +37,11 @@ export default defineConfig([
     },
   },
   {
+    // Small test components need no tuning.
+    files: ['src/**/*.spec.ts'],
+    rules: { '@angular-eslint/prefer-on-push-component-change-detection': 'off' },
+  },
+  {
     files: ['src/**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {
