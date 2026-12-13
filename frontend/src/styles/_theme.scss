@@ -1,0 +1,98 @@
+// The design decisions, written as Bootstrap variables.
+//
+// The idea: a print paste-up board. Pages under inspection lie on a board with
+// a pale blue layout grid, findings are numbered tags, and the yellow
+// highlighter means one thing only: "this is where you are".
+//
+// The number behind each colour is its contrast ratio on white.
+
+// Colour
+$white: #ffffff;
+$ink: #12171d; // 18.0  text, strong lines, main buttons
+$muted: #4a545e; // 7.7  secondary text
+$control: #687580; // 4.7  borders of form fields (needs 3)
+$rule: #c5d0d8; // decoration only: thin separating lines
+$board: #e9f3f8; // the paste-up board behind screenshots and samples (ink on it: 16.0)
+$grid: #c4e0ec; // the printed grid on the board, decoration only
+$highlighter: #ffe83d; // ink on it: 14.5. Never used for text or thin lines on white
+
+// Severity. Critical and serious are equally dark, so shape and words must
+// carry the difference too (see the severity marker component).
+$critical: #b5122d; // 6.8
+$serious: #94480a; // 6.6
+$moderate: #0f5c78; // 7.4
+$pass: #1c6a3c; // 6.6
+
+// Bootstrap colour roles
+$primary: $ink;
+$success: $pass;
+$danger: $critical;
+$theme-colors: (
+  'primary': $primary,
+  'success': $success,
+  'danger': $danger,
+);
+
+$body-color: $ink;
+$body-bg: $white;
+$body-secondary-color: $muted;
+$border-color: $rule;
+$link-color: $ink;
+$link-hover-color: $ink;
+$link-decoration: underline;
+
+// Type: one family. Headings use its condensed, heavy end.
+$font-family-sans-serif: 'Archivo Variable', 'Arial', sans-serif;
+$font-family-monospace: 'Martian Mono Variable', 'Consolas', monospace;
+$font-size-base: 1.0625rem;
+$line-height-base: 1.55;
+$small-font-size: 0.9375rem;
+$headings-font-weight: 800;
+$headings-line-height: 1.05;
+$headings-margin-bottom: 0.75rem;
+$h1-font-size: 3.5rem;
+$h2-font-size: 2rem;
+$h3-font-size: 1.375rem;
+$h4-font-size: 1.125rem;
+$code-font-size: 0.8125rem;
+$code-color: $ink;
+$enable-rfs: false; // heading sizes are fluid in _base.scss
+
+// Shape: paper has square corners and casts no shadow here.
+$enable-rounded: false;
+$enable-shadows: false;
+$border-width: 1px;
+
+// Spacing: Bootstrap's scale with two bigger steps for space between sections
+$spacer: 1rem;
+$spacers: (
+  0: 0,
+  1: 0.25rem,
+  2: 0.5rem,
+  3: 1rem,
+  4: 1.5rem,
+  5: 2.5rem,
+  6: 4rem,
+);
+
+// Page width
+$container-max-widths: (
+  xl: 1320px,
+);
+
+// Buttons and form fields
+$input-btn-padding-y: 0.625rem;
+$input-btn-padding-x: 1.125rem;
+$input-btn-border-width: 2px;
+$btn-font-weight: 650;
+$input-border-color: $control;
+$input-placeholder-color: $muted;
+$input-focus-border-color: $ink;
+$input-focus-box-shadow: none; // the shared focus ring in _base.scss is used
+$btn-focus-box-shadow: none;
+$form-label-font-weight: 650;
+$form-label-margin-bottom: 0.375rem;
+$form-text-color: $muted;
+$form-feedback-icon-valid: none;
+$form-feedback-icon-invalid: none;
+$enable-validation-icons: false;

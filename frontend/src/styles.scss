@@ -1,1 +1,4 @@
-// Global styles. Component styles live next to their component.
+// Global styles. Styles for one component live next to that component.
+@use '@fontsource-variable/archivo/wdth.css' as archivo;
+@use '@fontsource-variable/martian-mono/wdth.css' as martian-mono;
+@use 'bootstrap-parts';

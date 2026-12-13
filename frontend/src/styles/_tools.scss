@@ -1,0 +1,41 @@
+// Bootstrap's functions, variables and mixins with our theme applied.
+// Produces no CSS, so component styles can load it with `@use 'tools' as *`.
+@import 'bootstrap/scss/functions';
+@import 'theme';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+
+// The four corner marks that show where a printed page will be cut.
+// Put it on a positioned element; the marks sit just outside its corners.
+@mixin crop-marks($length: 14px, $gap: 5px) {
+  $line: 2px;
+  $out: -1 * ($length + $gap);
+
+  &::before {
+    position: absolute;
+    inset: $out;
+    pointer-events: none;
+    content: '';
+    background:
+      linear-gradient($ink, $ink) ($length + $gap - $line) 0 / $line $length,
+      linear-gradient($ink, $ink) 0 ($length + $gap - $line) / $length $line,
+      linear-gradient($ink, $ink) calc(100% - #{$length + $gap - $line}) 0 / $line $length,
+      linear-gradient($ink, $ink) 100% ($length + $gap - $line) / $length $line,
+      linear-gradient($ink, $ink) ($length + $gap - $line) 100% / $line $length,
+      linear-gradient($ink, $ink) 0 calc(100% - #{$length + $gap - $line}) / $length $line,
+      linear-gradient($ink, $ink) calc(100% - #{$length + $gap - $line}) 100% / $line $length,
+      linear-gradient($ink, $ink) 100% calc(100% - #{$length + $gap - $line}) / $length $line;
+    background-repeat: no-repeat;
+  }
+}
+
+// The pale blue grid printed on the paste-up board.
+@mixin board-grid($size: 24px) {
+  background-color: $board;
+  background-image:
+    linear-gradient(to right, $grid 1px, transparent 1px),
+    linear-gradient(to bottom, $grid 1px, transparent 1px);
+  background-size: $size $size;
+}

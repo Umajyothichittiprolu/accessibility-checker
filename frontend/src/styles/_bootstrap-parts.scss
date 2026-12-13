@@ -1,0 +1,31 @@
+// Only the parts of Bootstrap this project uses.
+@import 'tools';
+
+// Keep the utility classes we use and leave the other few hundred out.
+@import 'bootstrap/scss/utilities';
+$utilities: map-get-multiple(
+  $utilities,
+  (
+    'align-items',
+    'display',
+    'flex',
+    'flex-wrap',
+    'font-weight',
+    'gap',
+    'justify-content',
+    'margin',
+    'margin-bottom',
+    'margin-top',
+    'margin-y',
+    'color'
+  )
+);
+
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/reboot';
+@import 'bootstrap/scss/type';
+@import 'bootstrap/scss/containers';
+@import 'bootstrap/scss/forms';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/helpers/visually-hidden';
+@import 'bootstrap/scss/utilities/api';
