@@ -90,12 +90,30 @@ def suggest_foreground(foreground: Color, background: Color, required: float) ->
     """
     hue, lightness, saturation = colorsys.rgb_to_hls(*(part / 255 for part in foreground[:3]))
 
-    for step in range(501):
-        distance = step / 500
-        for new_lightness in (max(0, lightness - distance), min(1, lightness + distance)):
-            parts = colorsys.hls_to_rgb(hue, new_lightness, saturation)
-            # Measure the rounded colour, because that is the one people will use.
-            candidate = parse_hex(to_hex(Color(*(part * 255 for part in parts))))
-            if contrast_ratio(candidate, background) >= required:
-                return to_hex(candidate)
-    return None
+    def shade(new_lightness: float) -> Color:
+        parts = colorsys.hls_to_rgb(hue, new_lightness, saturation)
+        # Round the colour before it is measured, because that is the one people will use.
+        return parse_hex(to_hex(Color(*(part * 255 for part in parts))))
+
+    def passes(new_lightness: float) -> bool:
+        return contrast_ratio(shade(new_lightness), background) >= required
+
+    if passes(lightness):
+        return to_hex(shade(lightness))
+
+    found = []
+    for end in (0, 1):  # towards black and towards white
+        if not passes(end):
+            continue
+        # Halve the distance between a shade that fails and one that passes, again and again.
+        failing, passing = lightness, end
+        for _ in range(12):
+            middle = (failing + passing) / 2
+            if passes(middle):
+                passing = middle
+            else:
+                failing = middle
+        found.append(passing)
+    if not found:
+        return None
+    return to_hex(shade(min(found, key=lambda candidate: abs(candidate - lightness))))
