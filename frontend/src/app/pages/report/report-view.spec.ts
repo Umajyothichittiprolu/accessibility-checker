@@ -137,6 +137,13 @@ describe('ReportView', () => {
     expect(document.activeElement).toBe(entry);
   });
 
+  it('moves focus to the first new entry after "Show more"', async () => {
+    const { page, press } = await render();
+    await press('image-alt');
+    await press('Show 4 more');
+    expect(document.activeElement).toBe(page.querySelector('#finding-6'));
+  });
+
   it('leads from the list to the marker', async () => {
     const { page, markers, press } = await render();
     await press('link-name');

@@ -54,6 +54,9 @@ export class IssueCard {
   }
 
   protected showMore(): void {
+    const firstNew = this.numbered().findings[this.findings().length];
     this.showAll.set(true);
+    // The button goes away now, so give the keyboard focus a new place.
+    this.state.focusInList(firstNew.number);
   }
 }

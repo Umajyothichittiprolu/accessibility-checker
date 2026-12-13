@@ -85,6 +85,7 @@ export class HistoryPage {
 
   protected clearSearch(): void {
     this.open({ search: '', page: 1 });
+    this.focusResults(); // the button goes away together with the search
   }
 
   protected goToPage(page: number): void {

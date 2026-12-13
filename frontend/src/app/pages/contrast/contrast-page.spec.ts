@@ -33,6 +33,7 @@ describe('ContrastPage', () => {
     });
     const harness = await RouterTestingHarness.create(url);
     const page = harness.routeNativeElement!;
+    document.body.append(harness.fixture.nativeElement as HTMLElement);
     const http = TestBed.inject(HttpTestingController);
 
     return {
@@ -93,5 +94,7 @@ describe('ContrastPage', () => {
     await tool.press('Use #767676');
     expect(tool.url()).toContain('foreground=%23767676');
     expect(tool.field('foreground').value).toBe('#767676');
+    // The button is gone, so keyboard focus needs a new place.
+    expect(document.activeElement).toBe(tool.field('foreground'));
   });
 });

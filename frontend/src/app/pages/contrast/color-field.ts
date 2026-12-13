@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   input,
   linkedSignal,
   output,
+  viewChild,
 } from '@angular/core';
 
 import { toHexColor } from './hex-color';
@@ -44,6 +46,8 @@ import { toHexColor } from './hex-color';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ColorField {
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+
   readonly fieldId = input.required<string>();
   readonly label = input.required<string>();
   /** Always a valid #rrggbb colour. */
@@ -53,6 +57,10 @@ export class ColorField {
   /** What is in the text field. It may be half typed, so it can differ from `color`. */
   protected readonly text = linkedSignal(() => this.color());
   protected readonly isInvalid = computed(() => toHexColor(this.text()) === null);
+
+  focus(): void {
+    this.field().nativeElement.focus();
+  }
 
   protected type(text: string): void {
     this.text.set(text);

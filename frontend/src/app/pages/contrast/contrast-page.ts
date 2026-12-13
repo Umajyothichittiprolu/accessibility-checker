@@ -7,6 +7,7 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -39,6 +40,7 @@ import { toHexColor } from './hex-color';
 export class ContrastPage {
   private readonly api = inject(ReferenceApi);
   private readonly router = inject(Router);
+  private readonly textColor = viewChild.required<ColorField>('textColor');
 
   /** Query parameters. Anything that is no colour falls back to the default. */
   readonly foreground = input('', { transform: colorOr('#767676') });
@@ -96,6 +98,12 @@ export class ContrastPage {
       replaceUrl: true, // the Back button leaves the tool, not the last colour
       scroll: 'manual',
     });
+  }
+
+  protected useSuggestion(color: string): void {
+    this.setColors({ foreground: color });
+    // The button goes away with the suggestion, so move focus to the field that changed.
+    this.textColor().focus();
   }
 
   protected swap(): void {

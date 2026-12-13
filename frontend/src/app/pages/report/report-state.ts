@@ -68,8 +68,12 @@ export class ReportState {
     const ruleId = this.selectedFinding()?.issue.ruleId;
     if (ruleId) {
       this.open.update((open) => new Set(open).add(ruleId));
-      this.request.set({ place: 'list', number });
+      this.focusInList(number);
     }
+  }
+
+  focusInList(number: number): void {
+    this.request.set({ place: 'list', number });
   }
 
   /** Scrolls the screenshot to the marker and moves keyboard focus there. */

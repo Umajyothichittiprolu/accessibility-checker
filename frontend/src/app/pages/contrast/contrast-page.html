@@ -5,6 +5,7 @@
   <div>
     <div class="fields">
       <app-color-field
+        #textColor
         fieldId="foreground"
         label="Text colour"
         [color]="foreground()"
@@ -101,11 +102,7 @@
             [foreground]="suggested"
             [background]="background()"
           />
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="setColors({ foreground: suggested })"
-          >
+          <button type="button" class="btn btn-primary" (click)="useSuggestion(suggested)">
             Use {{ suggested }}
           </button>
         </section>
