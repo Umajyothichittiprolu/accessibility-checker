@@ -15,7 +15,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           </li>
           <li [class.current]="status() === 'running'">
             Opening and checking the page
-            <span>{{ status() === 'running' ? 'Now. This takes up to 30 seconds.' : 'Next' }}</span>
+            <span>{{
+              status() === 'running'
+                ? 'Now. Most pages take a few seconds, slow ones up to a minute.'
+                : 'Next'
+            }}</span>
           </li>
           <li>
             Your report
