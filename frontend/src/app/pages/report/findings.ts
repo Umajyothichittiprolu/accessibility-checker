@@ -63,14 +63,8 @@ export function placeInWords(box: Box | null, screenshot: Screenshot | null): st
   if (!screenshot) {
     return 'There is no screenshot for this report.';
   }
-  if (!box) {
-    return 'This has no place on the screenshot.';
-  }
-  if (box.y >= screenshot.height) {
-    return 'This is further down the page than the screenshot shows.';
-  }
-  if (!isOnScreenshot(box, screenshot)) {
-    return 'This lies outside the screenshot.';
+  if (!box || !isOnScreenshot(box, screenshot)) {
+    return 'Not marked on the screenshot: it concerns the whole page, is hidden from view or lies further down.';
   }
   const percent = Math.round((Math.max(box.y, 0) / screenshot.height) * 100);
   const center = (box.x + box.width / 2) / screenshot.width;

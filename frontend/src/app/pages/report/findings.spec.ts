@@ -47,8 +47,8 @@ describe('markerPosition', () => {
 describe('placeInWords', () => {
   it('tells the place, or why there is none', () => {
     expect(placeInWords(box(850, 1000), screenshot)).toBe('25% down the screenshot, on the right.');
-    expect(placeInWords(box(0, 5000), screenshot)).toContain('further down');
-    expect(placeInWords(null, screenshot)).toContain('no place');
+    expect(placeInWords(box(0, 5000), screenshot)).toContain('Not marked');
+    expect(placeInWords(null, screenshot)).toContain('Not marked');
     expect(placeInWords(box(0, 0), null)).toContain('no screenshot');
   });
 });

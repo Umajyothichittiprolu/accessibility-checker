@@ -152,7 +152,7 @@ describe('ReportView', () => {
     await press('link-name');
     const entry = page.querySelector('#finding-11')!;
     expect(entry.querySelector('button')).toBeNull();
-    expect(entry.textContent).toContain('no place on the screenshot');
+    expect(entry.textContent).toContain('Not marked on the screenshot');
   });
 
   it('goes through a group of markers with repeated presses', async () => {
