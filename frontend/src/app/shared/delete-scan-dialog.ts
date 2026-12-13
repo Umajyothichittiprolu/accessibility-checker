@@ -56,7 +56,8 @@ export class DeleteScanDialog {
       next: () => {
         this.deleting.set(false);
         this.close();
-        this.announcer.say(`The report for ${scan.host} was deleted.`);
+        // Both places that use this dialog load the list of reports next.
+        this.announcer.sayWithNext(`The report for ${scan.host} was deleted.`);
         this.deleted.emit(scan);
       },
       error: (error: unknown) => {
