@@ -90,6 +90,28 @@ class ScanStore:
         screenshot = await self.screenshots.find_one({"scanId": scan_id})
         return screenshot["data"] if screenshot else None
 
+    async def find_previous(self, scan: dict) -> dict | None:
+        """The last finished scan of the same page before this one."""
+        if scan["status"] != "done":
+            return None
+        earlier = {
+            "finalUrl": scan["finalUrl"],
+            "status": "done",
+            "createdAt": {"$lt": scan["createdAt"]},
+        }
+        return await self.scans.find_one(earlier, sort=[("createdAt", DESCENDING)])
+
+    async def find_trend(self, scan: dict) -> list[dict]:
+        """The newest finished scans of the same page, with the oldest first."""
+        same_page = {"finalUrl": scan["finalUrl"], "status": "done"}
+        cursor = (
+            self.scans.find(same_page, {"createdAt": 1, "score": 1})
+            .sort("createdAt", DESCENDING)
+            .limit(MAX_TREND_POINTS)
+        )
+        newest_first = await cursor.to_list()
+        return newest_first[::-1]
+
     # ---------- For the worker ----------
 
     async def take_next(self) -> dict | None:

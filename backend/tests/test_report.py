@@ -1,6 +1,6 @@
 import pytest
 
-from app.report import build_report, calculate_score
+from app.report import build_report, calculate_score, compare
 from app.scanner import ScannedPage, Screenshot
 from app.schemas import AffectedElement, RuleResult
 
@@ -66,3 +66,19 @@ def test_boxes_fit_the_screenshot(snapshot):
     assert below is None
     field = next(issue for issue in report.issues if issue.rule_id == "form-label")
     assert field.elements[0].box is None
+
+
+def test_comparison_by_rule_and_selector():
+    before = [result("image-alt", 2, ["#a", "#b"]), result("link-name", 1, ["#c"])]
+    now = [result("image-alt", 2, ["#b", "#d"]), result("form-label", 1, ["#c"])]
+    assert compare(now, before) == (2, 2)  # new: #d and the field; fixed: #a and the link
+    assert compare(before, before) == (0, 0)
+
+
+def test_comparison_uses_totals_when_not_all_elements_are_stored():
+    many = [str(number) for number in range(50)]
+    before = [result("color-contrast", 80, many)]
+    now = [result("color-contrast", 60, many)]
+    assert compare(now, before) == (0, 20)
+    assert compare(before, now) == (20, 0)
+    assert compare([], before) == (0, 80)

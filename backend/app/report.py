@@ -93,3 +93,34 @@ def box_on_screenshot(found: Finding, screenshot: Screenshot | None) -> ElementB
     if right <= left or bottom <= top:
         return None
     return ElementBox(x=left, y=top, width=right - left, height=bottom - top)
+
+
+def compare(now: list[RuleResult], before: list[RuleResult]) -> tuple[int, int]:
+    """How many problems are new since an earlier scan, and how many were fixed.
+
+    Two problems are the same when the rule and the selector are the same.
+    """
+    now_by_rule = {issue.rule_id: issue for issue in now}
+    before_by_rule = {issue.rule_id: issue for issue in before}
+    new = fixed = 0
+    for rule_id in now_by_rule.keys() | before_by_rule.keys():
+        current, earlier = now_by_rule.get(rule_id), before_by_rule.get(rule_id)
+        if has_all_elements(current) and has_all_elements(earlier):
+            current_selectors = selectors_of(current)
+            earlier_selectors = selectors_of(earlier)
+            new += len(current_selectors - earlier_selectors)
+            fixed += len(earlier_selectors - current_selectors)
+        else:
+            # Only the first 50 elements are stored, so the totals are all we can compare.
+            difference = (current.total if current else 0) - (earlier.total if earlier else 0)
+            new += max(0, difference)
+            fixed += max(0, -difference)
+    return new, fixed
+
+
+def has_all_elements(issue: RuleResult | None) -> bool:
+    return issue is None or issue.total == len(issue.elements)
+
+
+def selectors_of(issue: RuleResult | None) -> set[str]:
+    return {element.selector for element in issue.elements} if issue else set()

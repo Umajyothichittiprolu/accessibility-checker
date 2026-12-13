@@ -119,7 +119,18 @@ def test_page_gets_better(client):
     assert after["pageTitle"] == "Good page"
     assert after["issues"] == []
     assert len(after["passedRules"]) == 13
-    assert before["status"] == "done"
+    previous = after["previous"]
+    assert before["previous"] is None
+    assert previous["id"] == before["id"]
+    assert previous["score"] == before["score"]
+    assert previous["newCount"] == 0
+    assert previous["fixedCount"] == sum(before["counts"].values())
+
+    trend = client.get(f"/api/scans/{before['id']}/trend").json()
+    assert [(point["id"], point["score"]) for point in trend] == [
+        (before["id"], before["score"]),
+        (after["id"], 100),
+    ]
 
 
 # ---------- Starting ----------
@@ -284,12 +295,36 @@ def test_search_is_plain_text(client, database, search, found):
 
 
 @pytest.mark.parametrize("scan_id", ["1", "x" * 24, str(ObjectId()), "%00", "äöü"])
-@pytest.mark.parametrize("part", ["", "/screenshot"])
+@pytest.mark.parametrize("part", ["", "/screenshot", "/trend"])
 def test_unknown_or_malformed_ids(client, scan_id, part):
     response = client.get(f"/api/scans/{scan_id}{part}")
     assert response.status_code == 404
     assert "does not exist" in response.json()["detail"]
     assert client.delete(f"/api/scans/{scan_id}").status_code == 404
+
+
+def test_previous_scan_is_of_the_same_page_and_finished(client, database):
+    ids = add_scans(
+        database,
+        {"score": 10},
+        {"score": 20},
+        {"status": "failed", "score": None},
+        {"finalUrl": "https://example.com/other", "score": 30},
+        {"score": 40},
+        {"score": 50},
+    )
+    assert client.get(f"/api/scans/{ids[4]}").json()["previous"]["id"] == ids[1]
+    assert client.get(f"/api/scans/{ids[0]}").json()["previous"] is None
+    assert client.get(f"/api/scans/{ids[2]}").json()["previous"] is None
+
+    client.delete(f"/api/scans/{ids[1]}")
+    assert client.get(f"/api/scans/{ids[4]}").json()["previous"]["id"] == ids[0]
+
+
+def test_trend_shows_the_newest_twenty_with_the_oldest_first(client, database):
+    ids = add_scans(database, *({"score": number} for number in range(23)), {"status": "failed"})
+    trend = client.get(f"/api/scans/{ids[0]}/trend").json()
+    assert [point["score"] for point in trend] == list(range(3, 23))
 
 
 # ---------- Deleting ----------

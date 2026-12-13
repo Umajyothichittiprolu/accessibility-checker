@@ -7,16 +7,20 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.addresses import PRIVATE_ADDRESS, AddressError, clean_address, is_private_name
+from app.report import compare
 from app.rules import RULES_BY_ID
 from app.schemas import (
     Issue,
     NewScan,
     PassedRule,
+    PreviousScan,
     RuleInfo,
+    RuleResult,
     Scan,
     ScanPage,
     ScanSummary,
     ScreenshotInfo,
+    TrendPoint,
 )
 from app.store import ScanStore
 
@@ -49,7 +53,20 @@ def to_issue(result: dict) -> Issue:
     return Issue(**info.model_dump(), total=result["total"], elements=result["elements"])
 
 
-def to_scan(scan: dict) -> Scan:
+def to_previous(scan: dict, earlier: dict) -> PreviousScan:
+    now = [RuleResult(**result) for result in scan["issues"]]
+    before = [RuleResult(**result) for result in earlier["issues"]]
+    new_count, fixed_count = compare(now, before)
+    return PreviousScan(
+        id=str(earlier["_id"]),
+        score=earlier["score"],
+        created_at=earlier["createdAt"],
+        new_count=new_count,
+        fixed_count=fixed_count,
+    )
+
+
+def to_scan(scan: dict, earlier: dict | None) -> Scan:
     scan_id = str(scan["_id"])
     screenshot = scan["screenshot"]
     return Scan(
@@ -63,7 +80,7 @@ def to_scan(scan: dict) -> Scan:
         screenshot=ScreenshotInfo(url=f"/api/scans/{scan_id}/screenshot", **screenshot)
         if screenshot
         else None,
-        previous=None,
+        previous=to_previous(scan, earlier) if earlier else None,
     )
 
 
@@ -105,14 +122,19 @@ async def list_scans(
 
 
 @router.get("/{scan_id}", summary="Read one scan with its issues")
-async def get_scan(scan: ScanDocument) -> Scan:
-    return to_scan(scan)
+async def get_scan(scan: ScanDocument, store: Store) -> Scan:
+    return to_scan(scan, await store.find_previous(scan))
 
 
 @router.delete("/{scan_id}", status_code=204, summary="Delete a scan")
 async def delete_scan(scan: ScanDocument, store: Store) -> None:
     if not await store.delete(scan["_id"]):
         raise HTTPException(409, "This scan is still running. Please wait until it is finished.")
+
+
+@router.get("/{scan_id}/trend", summary="The scores of this page over time")
+async def get_trend(scan: ScanDocument, store: Store) -> list[TrendPoint]:
+    return [TrendPoint(id=str(point["_id"]), **point) for point in await store.find_trend(scan)]
 
 
 @router.get("/{scan_id}/screenshot", summary="The picture of the page", response_class=Response)
