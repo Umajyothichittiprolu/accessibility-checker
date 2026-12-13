@@ -158,5 +158,5 @@ docs/screenshots/
 - Pages change, and slow sites sometimes do not answer in time, so two checks of the same page can differ.
 - There are no accounts. Everyone who uses the same installation sees and can delete the same history.
 - The proxy knows private addresses by their number. It cannot recognise devices of your own network that have a public address, such as some IPv6 devices or the outside address of the router.
-- It is made to run on your own computer. Going online would need at least HTTPS, accounts and a firewall around the backend.
+- It is made to run on your own computer. Going online would need at least HTTPS, accounts, a firewall around the backend, a size limit for requests and the usual security headers.
 - It has been tried only on Windows with Microsoft Edge.
