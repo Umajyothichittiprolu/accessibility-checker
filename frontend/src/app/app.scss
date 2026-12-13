@@ -1,0 +1,31 @@
+@use 'tools' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+  padding-block: 2.5rem 5rem;
+
+  // The whole area gets focus from the skip link. A ring around it says nothing.
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  font-weight: 650;
+  background: $highlighter;
+
+  &:not(:focus) {
+    transform: translateY(-200%);
+  }
+}
