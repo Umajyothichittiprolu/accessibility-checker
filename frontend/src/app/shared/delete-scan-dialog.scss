@@ -1,0 +1,33 @@
+@use 'tools' as *;
+
+dialog {
+  width: min(32rem, calc(100vw - 2.5rem));
+  padding: 1.75rem;
+  color: $ink;
+  background: $white;
+  border: 2px solid $ink;
+
+  &::backdrop {
+    background: rgba($ink, 0.6);
+  }
+}
+
+h2 {
+  font-size: 1.625rem;
+}
+
+.error {
+  font-weight: 650;
+  color: $critical;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}

@@ -1,0 +1,20 @@
+<dialog #dialog aria-labelledby="delete-title" aria-describedby="delete-text">
+  <h2 id="delete-title">Delete this report?</h2>
+  <p id="delete-text">
+    The report for <strong>{{ scan()?.host }}</strong> and its screenshot will be gone for everyone
+    who uses this installation. This cannot be undone.
+  </p>
+  <p class="error" role="alert">{{ error() }}</p>
+  <div class="actions">
+    <!-- First in the dialog, so it has focus: pressing Enter by accident is harmless. -->
+    <button type="button" class="btn btn-outline-primary" (click)="close()">Keep it</button>
+    <button
+      type="button"
+      class="btn btn-danger"
+      [attr.aria-disabled]="deleting() || null"
+      (click)="delete()"
+    >
+      {{ deleting() ? 'Deleting…' : 'Delete report' }}
+    </button>
+  </div>
+</dialog>
