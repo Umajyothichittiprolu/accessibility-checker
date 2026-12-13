@@ -59,6 +59,9 @@
     return element.checkVisibility({ visibilityProperty: true });
   }
 
+  /** Shorten a text. toWellFormed repairs an emoji that was cut in half. */
+  const clip = (text, length) => text.slice(0, length).toWellFormed();
+
   // ---------- Describing one element ----------
 
   const idCounts = new Map();
@@ -108,7 +111,7 @@
     const text = (element.childNodes.length ? element.textContent : '').trim().replace(/\s+/g, ' ');
     const inside = text.length > 60 ? `${text.slice(0, 60)}…` : text;
     const end = element.childNodes.length ? `${inside || '…'}</${element.localName}>` : '';
-    return `<${element.localName}${attributes}>${end}`.slice(0, 300);
+    return clip(`<${element.localName}${attributes}>${end}`, 300);
   }
 
   function boxOf(element) {
@@ -188,7 +191,7 @@
   }
 
   function namePartsOf(element) {
-    const short = (text) => text.trim().replace(/\s+/g, ' ').slice(0, 200);
+    const short = (text) => clip(text.trim().replace(/\s+/g, ' '), 200);
     const inside = childNodesOf(element).map((child) => textOf(child)).join(' ');
     const ownText = FORM_CONTROLS.has(element.localName)
       ? ''
@@ -207,7 +210,7 @@
     const found = [];
     const add = (attribute) => {
       for (const id of (element.getAttribute(attribute) || '').split(/\s+/).filter(Boolean)) {
-        found.push({ attribute, id, matches: countOfId(root, id) });
+        found.push({ attribute, id: clip(id, 100), matches: countOfId(root, id) });
       }
     };
     if (element.localName === 'label') add('for');
@@ -455,7 +458,7 @@
     const { element } = item;
     const attributes = {};
     for (const name of KEPT_ATTRIBUTES) {
-      if (element.hasAttribute(name)) attributes[name] = element.getAttribute(name).slice(0, 200);
+      if (element.hasAttribute(name)) attributes[name] = clip(element.getAttribute(name), 200);
     }
     const references = referencesOf(element);
     const isMain = element.localName === 'main' || attributes.role === 'main';
@@ -517,11 +520,11 @@
 
   const root = document.documentElement;
   return {
-    title: document.title,
-    lang: root.getAttribute('lang'),
+    title: clip(document.title, 300),
+    lang: root.getAttribute('lang')?.toWellFormed() ?? null,
     rootHtml: snippetOf(root).replace(/>.*/s, '>'),
     viewports: [...document.querySelectorAll('meta[name="viewport" i]')].map((meta) => ({
-      content: meta.content,
+      content: clip(meta.content, 300),
       html: snippetOf(meta),
       selector: 'meta[name="viewport"]',
     })),

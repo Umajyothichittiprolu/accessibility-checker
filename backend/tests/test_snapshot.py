@@ -67,6 +67,12 @@ def test_html_snippets_are_short(snapshot):
     assert page.elements[0].html.startswith('<h1 class="ccc')
 
 
+def test_texts_can_be_saved_when_an_emoji_is_cut_in_half(snapshot):
+    for length in (59, 60):
+        page = snapshot(f"<h1>{'a' * length}🚪{'b' * 300}</h1>")
+        assert page.elements[0].html.encode("utf-8")
+
+
 def test_web_components_are_included(snapshot):
     page = snapshot("""
         <site-card><span>Slotted</span></site-card>
