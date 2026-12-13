@@ -2,10 +2,18 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from playwright.sync_api import sync_playwright
 from pymongo import MongoClient
 
 from app.config import Settings
 from app.main import create_app
+from app.snapshot import SNAPSHOT_SCRIPT, Snapshot
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Test page</title>{head}</head>
+<body style="margin: 8px; font: 16px Arial; color: #111; background: #fff">{body}</body>
+</html>"""
 
 
 @pytest.fixture
@@ -35,3 +43,18 @@ def client(settings, database):
     """The whole application, without a network in between."""
     with TestClient(create_app(settings)) as test_client:
         yield test_client
+
+
+@pytest.fixture(scope="module")
+def snapshot():
+    """A function that shows HTML in the real Edge browser and returns the facts about it."""
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="msedge")
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+
+        def take(body: str = "", head: str = "", html: str | None = None) -> Snapshot:
+            page.set_content(html or PAGE.format(body=body, head=head))
+            return Snapshot.model_validate(page.evaluate(SNAPSHOT_SCRIPT))
+
+        yield take
+        browser.close()
