@@ -1,0 +1,116 @@
+// Project-wide element styles on top of Bootstrap.
+@use 'tools' as *;
+
+:root {
+  --ac-ink: #{$ink};
+  --ac-muted: #{$muted};
+  --ac-control: #{$control};
+  --ac-rule: #{$rule};
+  --ac-board: #{$board};
+  --ac-highlighter: #{$highlighter};
+  --ac-critical: #{$critical};
+  --ac-serious: #{$serious};
+  --ac-moderate: #{$moderate};
+  --ac-pass: #{$pass};
+}
+
+html {
+  scroll-padding-top: 1rem;
+}
+
+body {
+  min-height: 100vh;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-stretch: 80%;
+  text-wrap: balance;
+}
+
+// Sizes follow the window but always contain a rem part, so they also grow
+// when somebody enlarges text in the browser.
+h1 {
+  font-size: clamp(2.25rem, 1.5rem + 3.4vw, $h1-font-size);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, $h2-font-size);
+}
+
+p,
+li,
+dd {
+  max-width: 70ch;
+}
+
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    background-color: $highlighter;
+    text-decoration-thickness: 2px;
+  }
+}
+
+code,
+pre,
+.font-mono {
+  font-stretch: 75%;
+}
+
+// One focus ring for everything: highlighter inside, ink outside. It stays
+// visible on white, on the board, on dark buttons and on screenshots.
+:focus-visible {
+  outline: 3px solid $ink;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px $highlighter;
+}
+
+// Headings receive focus from code after a page change. They are no controls,
+// so a thin mark is enough.
+[tabindex='-1']:focus-visible {
+  outline-width: 2px;
+  outline-offset: 6px;
+  box-shadow: none;
+}
+
+.btn {
+  --bs-btn-hover-bg: #{$highlighter};
+  --bs-btn-hover-color: #{$ink};
+  --bs-btn-hover-border-color: #{$ink};
+  --bs-btn-active-bg: #{$highlighter};
+  --bs-btn-active-color: #{$ink};
+  --bs-btn-active-border-color: #{$ink};
+
+  &:focus-visible {
+    outline: 3px solid $ink;
+    box-shadow: 0 0 0 3px $highlighter;
+  }
+}
+
+.btn-outline-primary {
+  --bs-btn-bg: #{$white};
+}
+
+.form-control:focus-visible,
+.form-control-color:focus-visible {
+  outline: 3px solid $ink;
+  box-shadow: 0 0 0 3px $highlighter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
