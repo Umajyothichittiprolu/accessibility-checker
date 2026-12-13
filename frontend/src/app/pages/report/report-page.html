@@ -1,0 +1,78 @@
+<header>
+  <h1>
+    Report
+    @if (scan(); as scan) {
+      <span>for {{ scan.host }}</span>
+    }
+  </h1>
+
+  @if (scan(); as scan) {
+    @if (scan.pageTitle) {
+      <p class="page-title">{{ scan.pageTitle }}</p>
+    }
+    <p class="address">
+      <app-web-link [url]="scan.finalUrl || scan.url" />
+      @if (scan.finishedAt && scan.status === 'done') {
+        <span class="date">Checked on {{ scan.finishedAt | date: "d MMM y 'at' HH:mm" }}</span>
+      }
+    </p>
+
+    @if (scan.status === 'done') {
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [attr.aria-disabled]="starting() || null"
+          (click)="checkAgain(scan.url)"
+        >
+          {{ starting() ? 'Starting…' : 'Check again' }}
+        </button>
+        <button type="button" class="btn btn-outline-primary" (click)="deleteDialog.open(scan)">
+          Delete report
+        </button>
+      </div>
+    }
+  }
+  <p class="start-error" role="alert">{{ startError() }}</p>
+</header>
+
+@let current = state();
+@switch (current.status) {
+  @case ('loading') {
+    <app-loading-message text="Loading the report…" />
+  }
+  @case ('error') {
+    @if (current.notFound) {
+      <p>{{ current.message }}</p>
+      <p><a routerLink="/history">See all reports</a> or <a routerLink="/">check a page</a></p>
+    } @else {
+      <app-error-message
+        title="The report could not be loaded"
+        [message]="current.message"
+        (retry)="retry()"
+      />
+    }
+  }
+  @case ('ready') {
+    @let scan = current.value;
+    @switch (scan.status) {
+      @case ('queued') {
+        <app-scan-progress status="queued" />
+      }
+      @case ('running') {
+        <app-scan-progress status="running" />
+      }
+      @case ('failed') {
+        <app-error-message
+          title="This page could not be checked"
+          [message]="scan.error ?? 'Something went wrong while opening the page.'"
+          (retry)="checkAgain(scan.url)"
+        />
+        <p class="other"><a routerLink="/">Check another address</a></p>
+      }
+      @case ('done') {}
+    }
+  }
+}
+
+<app-delete-scan-dialog #deleteDialog (deleted)="leave()" />

@@ -1,0 +1,88 @@
+@use 'tools' as *;
+
+:host {
+  @include board-grid;
+
+  display: block;
+  padding: 2.25rem 1.75rem;
+
+  @include media-breakpoint-up(md) {
+    padding: 3.5rem;
+  }
+}
+
+.sheet {
+  @include crop-marks;
+
+  position: relative;
+  max-width: 40rem;
+  padding: 1.5rem;
+  background: $white;
+}
+
+ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  position: relative;
+  padding: 0.75rem 0 0.75rem 2.75rem;
+  color: $muted;
+  counter-increment: step;
+
+  &::before {
+    position: absolute;
+    top: 0.75rem;
+    left: 0;
+    width: 1.625rem;
+    font-weight: 750;
+    line-height: 1.625rem;
+    text-align: center;
+    content: counter(step);
+    border: 1px solid $control;
+  }
+
+  span {
+    display: block;
+    font-size: $small-font-size;
+    font-weight: 400;
+  }
+}
+
+.current {
+  font-weight: 700;
+  color: $ink;
+
+  &::before {
+    color: $ink;
+    background: $highlighter;
+    border-color: $ink;
+  }
+}
+
+// A highlighter line that travels down the sheet, like a scanner lamp.
+.scanner {
+  position: absolute;
+  inset: 0 -0.5rem auto;
+  height: 4px;
+  background: $highlighter;
+  border-bottom: 1px solid $ink;
+  animation: scan 2.6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+@keyframes scan {
+  from {
+    top: 0;
+  }
+
+  to {
+    top: 100%;
+  }
+}
