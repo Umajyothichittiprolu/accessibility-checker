@@ -72,6 +72,12 @@ def test_close_menu_links_are_reported(snapshot):
     assert "pixels and very close" in findings[0].message
 
 
+def test_text_in_another_paragraph_does_not_make_a_sentence(snapshot):
+    page = snapshot(f"""<button style="{SMALL}"></button><button style="{SMALL}"></button>
+        <p>Some words</p>""")
+    assert count(target_size, page) == 2
+
+
 def test_small_target_above_a_wide_one(snapshot):
     """The circle around "Hi" touches the long link, although their middles are far apart."""
     page = snapshot("""<ul style="line-height: 18px">

@@ -416,12 +416,16 @@
     let block = element.parentElement;
     while (block && isInline(block)) block = block.parentElement;
     if (!block) return false;
-    const words = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-    while (words.nextNode()) {
-      const { data, parentElement } = words.currentNode;
-      if (/[\p{L}\p{N}]/u.test(data) && !parentElement.closest(TARGETS)) return true;
-    }
-    return false;
+    // Look for words on the same lines: not in paragraphs inside the block, or in other links.
+    const words = document.createTreeWalker(block, NodeFilter.SHOW_ALL, (node) => {
+      if (node.nodeType === Node.TEXT_NODE && /[\p{L}\p{N}]/u.test(node.data)) {
+        return NodeFilter.FILTER_ACCEPT;
+      }
+      const isOther =
+        node.nodeType === Node.ELEMENT_NODE && (!isInline(node) || node.matches(TARGETS));
+      return isOther ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    });
+    return words.nextNode() !== null;
   }
 
   /** Controls that still have the browser's own look are exempt from the size rule. */
