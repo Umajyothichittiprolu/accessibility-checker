@@ -1,0 +1,25 @@
+# Installed packages (recreated with npm install and pip install)
+node_modules/
+.venv/
+
+# Build output and caches
+dist/
+.angular/
+coverage/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
