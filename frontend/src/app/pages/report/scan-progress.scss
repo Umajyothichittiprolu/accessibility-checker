@@ -11,11 +11,15 @@
   }
 }
 
-.sheet {
+.crop {
   @include crop-marks;
 
   position: relative;
   max-width: 40rem;
+}
+
+.sheet {
+  position: relative;
   padding: 1.5rem;
   background: $white;
 }

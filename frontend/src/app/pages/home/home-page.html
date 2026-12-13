@@ -1,13 +1,15 @@
 <div class="board">
-  <div class="sheet">
-    <h1><span class="tag" aria-hidden="true">1</span>See what keeps people out of a web page</h1>
-    <p class="promise">
-      Access Check opens the page, marks common accessibility problems on a screenshot and explains
-      how to fix each one. It cannot find every problem: some need a person.
-    </p>
-    <div class="form">
-      <span class="tag" aria-hidden="true">2</span>
-      <app-scan-form (started)="openReport($event)" />
+  <div class="crop">
+    <div class="sheet">
+      <h1><span class="tag" aria-hidden="true">1</span>See what keeps people out of a web page</h1>
+      <p class="promise">
+        Access Check opens the page, marks common accessibility problems on a screenshot and
+        explains how to fix each one. It cannot find every problem: some need a person.
+      </p>
+      <div class="form">
+        <span class="tag" aria-hidden="true">2</span>
+        <app-scan-form (started)="openReport($event)" />
+      </div>
     </div>
   </div>
 

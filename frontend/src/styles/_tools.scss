@@ -8,7 +8,9 @@
 @import 'bootstrap/scss/mixins';
 
 // The four corner marks that show where a printed page will be cut.
-// Put it on a positioned element; the marks sit just outside its corners.
+// Put it on a positioned element; the marks sit just outside its corners. If the
+// sheet holds text, put it on a wrapper: then the marks lie behind the paper
+// and not over the words.
 @mixin crop-marks($length: 14px, $gap: 5px) {
   $line: 2px;
   $near: $length + $gap - $line;
