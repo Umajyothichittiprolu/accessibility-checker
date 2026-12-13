@@ -1,0 +1,115 @@
+<h1>Contrast tool</h1>
+<p>Can people read this text on this background? Change a colour to see.</p>
+
+<div class="layout">
+  <div>
+    <div class="fields">
+      <app-color-field
+        fieldId="foreground"
+        label="Text colour"
+        [color]="foreground()"
+        (colorChange)="setColors({ foreground: $event })"
+      />
+      <app-color-field
+        fieldId="background"
+        label="Background colour"
+        [color]="background()"
+        (colorChange)="setColors({ background: $event })"
+      />
+      <button type="button" class="btn btn-outline-primary" (click)="swap()">Swap colours</button>
+    </div>
+
+    <section class="result" aria-labelledby="result-title">
+      <h2 id="result-title" class="visually-hidden">Result</h2>
+      @let current = state();
+      @switch (current.status) {
+        @case ('loading') {
+          <app-loading-message text="Calculating…" />
+        }
+        @case ('error') {
+          <app-error-message
+            title="The contrast could not be calculated"
+            [message]="current.message"
+            (retry)="retry()"
+          />
+        }
+        @case ('ready') {
+          <p class="ratio">
+            <strong>{{ current.value.ratio | number: '1.0-2' }}</strong> to 1
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Text</th>
+                <th scope="col">Needs</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (level of levels(); track level.name + level.level) {
+                <tr>
+                  <td>{{ level.name }}, {{ level.level }}</td>
+                  <td>{{ level.needs }} to 1</td>
+                  <td [class]="level.passes ? 'pass' : 'fail'">
+                    <app-icon [name]="level.passes ? 'check' : 'cross'" />
+                    {{ level.passes ? 'Pass' : 'Fail' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="hint">
+            Large means 24 px and up, or 18.66 px and up when bold. AA is the usual goal, AAA is
+            stricter.
+          </p>
+        }
+      }
+    </section>
+  </div>
+
+  <div class="preview">
+    <h2>How it looks</h2>
+    <div class="board">
+      <div class="sheet">
+        <app-contrast-sample
+          class="large"
+          text="Large text, 28 px"
+          [foreground]="foreground()"
+          [background]="background()"
+        />
+        <app-contrast-sample
+          text="Normal text, 16 px"
+          [foreground]="foreground()"
+          [background]="background()"
+        />
+        <app-contrast-sample
+          class="small"
+          text="Small text, 13 px"
+          [foreground]="foreground()"
+          [background]="background()"
+        />
+      </div>
+    </div>
+
+    @if (result()?.suggestedForeground; as suggested) {
+      @if (suggested !== foreground()) {
+        <section class="suggestion" aria-labelledby="suggestion-title">
+          <h3 id="suggestion-title">A close colour with enough contrast</h3>
+          <app-contrast-sample
+            [text]="'Text in ' + suggested"
+            [foreground]="suggested"
+            [background]="background()"
+          />
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="setColors({ foreground: suggested })"
+          >
+            Use {{ suggested }}
+          </button>
+        </section>
+      }
+    }
+  </div>
+</div>

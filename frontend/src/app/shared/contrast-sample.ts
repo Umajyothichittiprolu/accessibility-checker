@@ -18,7 +18,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host {
       display: block;
       height: 3.25rem;
-      font-size: 1.0625rem;
+      font-size: 1rem;
     }
 
     svg {

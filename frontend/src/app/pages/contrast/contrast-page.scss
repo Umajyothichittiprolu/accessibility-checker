@@ -1,0 +1,112 @@
+@use 'tools' as *;
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  margin-top: 2rem;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 5rem;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 1.25rem;
+
+  align-items: start;
+
+  .btn {
+    justify-self: start;
+    height: 3.25rem;
+
+    // In line with the fields, below the height of their labels.
+    @include media-breakpoint-up(md) {
+      align-self: end;
+    }
+  }
+}
+
+// Keeps the page still while the next result is loading.
+.result {
+  min-height: 24rem;
+  margin-top: 2rem;
+}
+
+.ratio {
+  font-size: 1.125rem;
+
+  strong {
+    font-size: clamp(4.5rem, 3rem + 6vw, 7.5rem);
+    font-weight: 850;
+    font-stretch: 70%;
+    line-height: 0.9;
+  }
+}
+
+table {
+  width: 100%;
+  border-top: 2px solid $ink;
+}
+
+th,
+td {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid $rule;
+}
+
+.pass,
+.fail {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pass {
+  color: $pass;
+}
+
+.fail {
+  color: $critical;
+}
+
+.hint {
+  margin-top: 0.75rem;
+  font-size: $small-font-size;
+  color: $muted;
+}
+
+.board {
+  @include board-grid;
+
+  padding: 1.75rem;
+
+  @include media-breakpoint-up(md) {
+    padding: 2.5rem;
+  }
+}
+
+.sheet {
+  @include crop-marks;
+
+  position: relative;
+
+  .large {
+    height: 5.5rem;
+    font-size: 1.75rem;
+  }
+
+  .small {
+    font-size: 0.8125rem;
+  }
+}
+
+.suggestion {
+  padding-top: 1.5rem;
+
+  .btn {
+    margin-top: 0.75rem;
+  }
+}
