@@ -1,0 +1,85 @@
+@let current = state();
+@switch (current.status) {
+  @case ('loading') {
+    <app-loading-message text="Loading earlier scores…" />
+  }
+  @case ('error') {
+    <app-error-message
+      title="Earlier scores could not be loaded"
+      [message]="current.message"
+      (retry)="retry()"
+    />
+  }
+  @case ('ready') {
+    @let points = dots();
+    @if (points.length < 2) {
+      <p class="first">
+        This is the first finished check of this page. Fix something, check again, and the change
+        will show up here.
+      </p>
+    } @else {
+      <!-- The table below holds the same numbers for everybody who cannot see the chart. -->
+      <div class="chart" aria-hidden="true">
+        <div class="axis"><span>100</span><span>50</span><span>0</span></div>
+        <svg>
+          @for (y of [0, 50, 100]; track y) {
+            <line class="grid" x1="0" x2="100%" [attr.y1]="y + '%'" [attr.y2]="y + '%'" />
+          }
+          @for (dot of points; track dot.id) {
+            @if (!$first) {
+              @let before = points[$index - 1];
+              <line
+                class="line"
+                [attr.x1]="before.x + '%'"
+                [attr.y1]="before.y + '%'"
+                [attr.x2]="dot.x + '%'"
+                [attr.y2]="dot.y + '%'"
+              />
+            }
+          }
+          @for (dot of points; track dot.id) {
+            <g [class.labelled]="$first || $last" [class.now]="dot.id === scanId()">
+              <circle class="target" r="14" [attr.cx]="dot.x + '%'" [attr.cy]="dot.y + '%'" />
+              <circle class="dot" r="5" [attr.cx]="dot.x + '%'" [attr.cy]="dot.y + '%'" />
+              <text [attr.x]="dot.x + '%'" [attr.y]="dot.y + '%'" [attr.dy]="dot.y < 20 ? 24 : -12">
+                {{ dot.score }}
+              </text>
+            </g>
+          }
+        </svg>
+        <div class="dates">
+          <span>{{ points[0].createdAt | date: 'd MMM' }}</span>
+          <span>{{ points[points.length - 1].createdAt | date: 'd MMM' }}</span>
+        </div>
+      </div>
+
+      <details>
+        <summary>All {{ points.length }} scores as a table</summary>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (point of points; track point.id) {
+              <tr>
+                <td>
+                  @if (point.id === scanId()) {
+                    {{ point.createdAt | date: 'd MMM y, HH:mm' }} (this report)
+                  } @else {
+                    <a [routerLink]="['/scans', point.id]">{{
+                      point.createdAt | date: 'd MMM y, HH:mm'
+                    }}</a>
+                  }
+                </td>
+                <td>{{ point.score }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
+  }
+}
