@@ -1,0 +1,30 @@
+<p>{{ rule().description }}</p>
+
+<h4>Who is affected</h4>
+<p>{{ rule().whoIsAffected }}</p>
+
+<h4>How to fix it</h4>
+<p>{{ rule().howToFix }}</p>
+
+<div class="examples">
+  <figure class="before">
+    <figcaption><app-icon name="cross" /> Before</figcaption>
+    <pre><code>{{ rule().exampleBefore }}</code></pre>
+  </figure>
+  <figure class="after">
+    <figcaption><app-icon name="check" /> After</figcaption>
+    <pre><code>{{ rule().exampleAfter }}</code></pre>
+  </figure>
+</div>
+
+@if (rule().wcag.length) {
+  <p class="wcag">
+    {{ rule().bestPractice ? 'Good practice, related to WCAG 2.2:' : 'Required by WCAG 2.2:' }}
+    @for (criterion of rule().wcag; track criterion.criterion) {
+      <app-web-link
+        [url]="criterion.url"
+        [label]="criterion.criterion + ' ' + criterion.name + ' (' + criterion.level + ')'"
+      />
+    }
+  </p>
+}

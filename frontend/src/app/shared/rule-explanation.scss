@@ -1,0 +1,53 @@
+@use 'tools' as *;
+
+h4 {
+  margin-bottom: 0.25rem;
+}
+
+.examples {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+figure {
+  margin: 0;
+  border-left: 4px solid;
+}
+
+.before {
+  border-color: $critical;
+
+  figcaption {
+    color: $critical;
+  }
+}
+
+.after {
+  border-color: $pass;
+
+  figcaption {
+    color: $pass;
+  }
+}
+
+figcaption {
+  padding-left: 0.875rem;
+  font-size: $small-font-size;
+  font-weight: 700;
+}
+
+pre {
+  padding: 0.25rem 0.875rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.wcag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  font-size: $small-font-size;
+}
