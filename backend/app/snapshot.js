@@ -322,7 +322,8 @@
     let rect = getRect();
     if (!rect) return null;
     if (rect.top < 0 || rect.bottom > window.innerHeight) {
-      const top = rect.top + window.scrollY - window.innerHeight / 2;
+      const middle = rect.top + window.scrollY + rect.height / 2;
+      const top = middle - window.innerHeight / 2;
       window.scrollTo({ top, behavior: 'instant' });
       rect = getRect();
     }

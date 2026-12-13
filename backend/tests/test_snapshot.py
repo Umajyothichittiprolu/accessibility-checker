@@ -42,6 +42,12 @@ def test_text_far_down_the_page_is_on_screen(snapshot):
     assert heading.box.y > 5000  # measured from the top of the page
 
 
+def test_element_taller_than_the_window_is_on_screen(snapshot):
+    page = snapshot('<div style="height: 3000px">A long text</div>')
+    assert page.elements[0].on_screen
+    assert page.elements[0].text
+
+
 def test_text_inside_an_element_that_ignores_the_mouse_is_on_screen(snapshot):
     page = snapshot('<div style="pointer-events: none"><p>Banner</p></div>')
     assert by_tag(page, "p")[0].text
