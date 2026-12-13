@@ -69,6 +69,9 @@ class FilteringProxy(socketserver.ThreadingTCPServer):
     daemon_threads = True
     # Do not wait for threads that are still passing on data when the scan is over.
     block_on_close = False
+    # How many connections may wait to be accepted. The default is 5, but a new browser opens
+    # many at once; the others would fail, and the page would miss its scripts or styles.
+    request_queue_size = 128
 
     def __init__(self, allow_local: bool, max_bytes: int):
         super().__init__(("127.0.0.1", 0), ProxyHandler)  # port 0: any free port

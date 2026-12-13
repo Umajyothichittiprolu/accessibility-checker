@@ -7,7 +7,7 @@ import pytest
 
 from app import proxy as proxy_module
 from app.addresses import Endpoint
-from app.proxy import running_proxy
+from app.proxy import FilteringProxy, running_proxy
 from tests.servers import local_server, send
 
 MANY_BYTES = 10_000_000
@@ -121,3 +121,17 @@ def test_stops_when_too_much_is_loaded():
         assert proxy.is_over_limit
         assert ask(proxy, f"{site.url}/big")[0] == 403
         assert len(site.requests) == 1
+
+
+def test_many_connections_at_once_can_wait():
+    """A new browser opens dozens of connections before the proxy has accepted the first."""
+    proxy = FilteringProxy(allow_local=False, max_bytes=MANY_BYTES)  # not accepting yet
+    connections = []
+    try:
+        for _ in range(60):
+            connections.append(socket.create_connection(proxy.server_address, timeout=5))
+    finally:
+        for connection in connections:
+            connection.close()
+        proxy.server_close()
+    assert len(connections) == 60
