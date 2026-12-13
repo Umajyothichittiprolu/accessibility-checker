@@ -1,0 +1,39 @@
+@use 'tools' as *;
+
+:host {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.625rem;
+  height: 1.625rem;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 750;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: $white;
+  border: 2px solid;
+}
+
+// Solid square
+:host(.critical) {
+  background: $critical;
+  border-color: $critical;
+}
+
+// Solid circle (a pill when the number is long)
+:host(.serious) {
+  background: $serious;
+  border-color: $serious;
+  border-radius: 1rem;
+}
+
+// Hollow square
+:host(.moderate) {
+  color: $moderate;
+  background: $white;
+  border-color: $moderate;
+}
