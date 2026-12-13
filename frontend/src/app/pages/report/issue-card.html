@@ -1,0 +1,63 @@
+@let ruleId = issue().ruleId;
+
+<h3>
+  <button
+    type="button"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-controls]="isOpen() ? 'issue-' + ruleId : null"
+    (click)="toggle()"
+  >
+    <app-severity-marker [severity]="issue().severity" />
+    <span class="title">
+      {{ issue().title }}
+      <span class="facts">
+        {{ labels[issue().severity] }}, {{ issue().total }}
+        {{ issue().total === 1 ? 'element' : 'elements' }}, {{ numberRange() }}
+      </span>
+    </span>
+    <app-icon name="chevron" />
+  </button>
+</h3>
+
+@if (isOpen()) {
+  <div class="body" [id]="'issue-' + ruleId">
+    <app-rule-explanation [rule]="issue()" />
+
+    <h4>Affected elements</h4>
+    @if (issue().total > numbered().findings.length) {
+      <p>The report lists the first {{ numbered().findings.length }} of {{ issue().total }}.</p>
+    }
+    <ul>
+      @for (finding of findings(); track finding.number) {
+        <li
+          [id]="'finding-' + finding.number"
+          tabindex="-1"
+          [class.selected]="state.selectedNumber() === finding.number"
+        >
+          <app-severity-marker [severity]="issue().severity">{{
+            finding.number
+          }}</app-severity-marker>
+          <div class="finding">
+            <app-element-details [element]="finding.element" />
+            <p class="place">{{ finding.place }}</p>
+            @if (finding.marker) {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="state.showOnScreenshot(finding.number)"
+              >
+                Show <span class="visually-hidden">number {{ finding.number }}</span> on the
+                screenshot
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (hiddenCount() > 0) {
+      <button type="button" class="btn btn-outline-primary" (click)="showMore()">
+        Show {{ hiddenCount() }} more
+      </button>
+    }
+  </div>
+}

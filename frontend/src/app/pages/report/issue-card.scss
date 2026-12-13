@@ -1,0 +1,101 @@
+@use 'tools' as *;
+
+:host {
+  display: block;
+  border-bottom: 1px solid $ink;
+}
+
+h3 {
+  margin: 0;
+
+  button {
+    display: flex;
+    gap: 0.875rem;
+    align-items: baseline;
+    width: 100%;
+    padding: 1.125rem 0.5rem 1.125rem 0;
+    font: inherit;
+    font-stretch: 80%;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+
+    &:hover .title {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-decoration-color: $ink;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  app-icon {
+    align-self: center;
+    font-size: 1.125rem;
+    transition: transform 0.15s;
+  }
+
+  button[aria-expanded='true'] app-icon {
+    transform: rotate(180deg);
+  }
+}
+
+.title {
+  flex: 1;
+}
+
+.facts {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: $small-font-size;
+  font-weight: 400;
+  font-stretch: 100%;
+  color: $muted;
+}
+
+.body {
+  padding: 0 0 1.75rem;
+
+  @include media-breakpoint-up(sm) {
+    padding-left: 1.75rem;
+  }
+
+  > h4 {
+    margin: 2rem 0 0.75rem;
+  }
+}
+
+ul {
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+  border-top: 1px solid $rule;
+}
+
+li {
+  display: flex;
+  gap: 0.75rem;
+  max-width: none;
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid $rule;
+  scroll-margin-block: 1.5rem;
+
+  // Highlighter: this is the one you picked.
+  &.selected {
+    box-shadow:
+      inset 8px 0 $highlighter,
+      inset 10px 0 $ink;
+    padding-left: 1.375rem;
+  }
+}
+
+.finding {
+  flex: 1;
+  min-width: 0;
+}
+
+.place {
+  margin-block: 0.25rem 0.75rem;
+  font-size: $small-font-size;
+  color: $muted;
+}

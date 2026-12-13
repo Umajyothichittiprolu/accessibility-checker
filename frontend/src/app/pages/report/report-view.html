@@ -1,0 +1,53 @@
+<app-report-summary [scan]="scan()" />
+
+<section aria-labelledby="fix-title">
+  <h2 id="fix-title">What to fix</h2>
+  @if (scan().issues.length) {
+    <app-severity-filter />
+    <div class="columns">
+      <app-issue-list />
+    </div>
+  } @else {
+    <p>
+      The automatic checks found no problems. Now try the page with only the keyboard and with a
+      screen reader: they show what a program cannot see.
+    </p>
+  }
+</section>
+
+<section aria-labelledby="review-title">
+  <h2 id="review-title">Needs a human check</h2>
+  @if (scan().needsReview.length) {
+    <p>
+      We could not decide these automatically. They may be fine, so they do not change the score.
+    </p>
+    @for (issue of scan().needsReview; track issue.ruleId) {
+      <details>
+        <summary>
+          <strong>{{ issue.title }}</strong>, {{ issue.total }}
+          {{ issue.total === 1 ? 'element' : 'elements' }}
+        </summary>
+        <ul class="review">
+          @for (element of issue.elements; track $index) {
+            <li><app-element-details [element]="element" /></li>
+          }
+        </ul>
+      </details>
+    }
+  } @else {
+    <p>Nothing on this page was left undecided.</p>
+  }
+</section>
+
+<section aria-labelledby="passed-title">
+  <h2 id="passed-title">Passed checks</h2>
+  @if (scan().passedRules.length) {
+    <ul class="passed">
+      @for (rule of scan().passedRules; track rule.ruleId) {
+        <li><app-icon name="check" /> {{ rule.title }}</li>
+      }
+    </ul>
+  } @else {
+    <p>No check passed completely.</p>
+  }
+</section>

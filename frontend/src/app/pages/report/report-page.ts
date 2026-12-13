@@ -22,7 +22,7 @@ import { DeleteScanDialog } from '../../shared/delete-scan-dialog';
 import { ErrorMessage } from '../../shared/error-message';
 import { LoadingMessage } from '../../shared/loading-message';
 import { WebLink } from '../../shared/web-link';
-import { ReportSummary } from './report-summary';
+import { ReportView } from './report-view';
 import { ScanProgress } from './scan-progress';
 
 const SPOKEN_STATUS: Record<ScanStatus, string> = {
@@ -38,7 +38,7 @@ const SPOKEN_STATUS: Record<ScanStatus, string> = {
   imports: [
     DatePipe,
     RouterLink,
-    ReportSummary,
+    ReportView,
     ScanProgress,
     DeleteScanDialog,
     ErrorMessage,
