@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Callable, Iterator
 from math import hypot
 
 from app.rules.base import TARGET_SIZE, Finding, Rule, finding
@@ -6,6 +8,8 @@ from app.snapshot import Box, PageElement, Snapshot
 MINIMUM = 24
 # Browsers work with fractions of a pixel, so 23.9 is not a real difference.
 TOLERANCE = 0.5
+# The page is divided into squares of this size, see find_neighbours.
+SQUARE = 100
 
 
 def is_large_enough(box: Box) -> bool:
@@ -17,15 +21,53 @@ def center(box: Box) -> tuple[float, float]:
 
 
 def is_too_close(small: Box, other: Box) -> bool:
-    """The spacing exception: would a 24 px circle on the small target touch the other one?"""
+    """The spacing exception of WCAG: put a circle of 24 px on the middle of the small target.
+
+    It must not touch the other target, or the circle of the other one if that is small too.
+    """
     x, y = center(small)
+    # Distance from the middle of the circle to the nearest point of the other target.
+    nearest_x = min(max(x, other.x), other.x + other.width)
+    nearest_y = min(max(y, other.y), other.y + other.height)
+    if hypot(x - nearest_x, y - nearest_y) < MINIMUM / 2 - TOLERANCE:
+        return True
     if is_large_enough(other):
-        # Distance from the circle's centre to the nearest point of the other target.
-        nearest_x = min(max(x, other.x), other.x + other.width)
-        nearest_y = min(max(y, other.y), other.y + other.height)
-        return hypot(x - nearest_x, y - nearest_y) < MINIMUM / 2 - TOLERANCE
+        return False
     other_x, other_y = center(other)
     return hypot(x - other_x, y - other_y) < MINIMUM - TOLERANCE
+
+
+def squares_of(box: Box, margin: int = 0) -> Iterator[tuple[int, int]]:
+    """The squares of the page that a box lies in, or comes close to."""
+    for column in range(
+        int((box.x - margin) // SQUARE), int((box.x + box.width + margin) // SQUARE) + 1
+    ):
+        for row in range(
+            int((box.y - margin) // SQUARE), int((box.y + box.height + margin) // SQUARE) + 1
+        ):
+            yield column, row
+
+
+def find_neighbours(targets: list[PageElement]) -> Callable[[PageElement], list[PageElement]]:
+    """A function that gives the targets near another one.
+
+    Comparing every target with every other takes minutes on a page with thousands of links.
+    """
+    by_square = defaultdict(list)
+    very_large = []  # they would fill too many squares, so they count as near to everything
+    for target in targets:
+        box = target.target.box
+        if max(box.width, box.height) > 20 * SQUARE:
+            very_large.append(target)
+            continue
+        for square in squares_of(box):
+            by_square[square].append(target)
+
+    def near(element: PageElement) -> list[PageElement]:
+        squares = squares_of(element.target.box, margin=MINIMUM)
+        return very_large + [other for square in squares for other in by_square.get(square, [])]
+
+    return near
 
 
 def check(page: Snapshot) -> list[Finding]:
@@ -34,6 +76,7 @@ def check(page: Snapshot) -> list[Finding]:
         for element in page.elements
         if element.target and element.on_screen and not element.target.inactive
     ]
+    neighbours_of = find_neighbours(targets)
     findings = []
     for element in targets:
         target = element.target
@@ -45,7 +88,7 @@ def check(page: Snapshot) -> list[Finding]:
             # A bar that stays in place while the page scrolls is only above it for a moment.
             and other.target.fixed == target.fixed
             and is_too_close(target.box, other.target.box)
-            for other in targets
+            for other in neighbours_of(element)
         )
         if has_close_neighbour:
             width, height = round(target.box.width), round(target.box.height)

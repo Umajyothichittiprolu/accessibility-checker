@@ -1,5 +1,7 @@
 """Rules about targets, keyboard order and references between elements."""
 
+import time
+
 import pytest
 
 from app.rules import duplicate_id_aria, positive_tabindex, target_size
@@ -49,6 +51,13 @@ def test_small_target_next_to_a_large_one(snapshot):
         '<style>a::after { content: ""; position: absolute; inset: 0 }'
         "div { position: relative; width: 200px; height: 60px }</style>"
         '<div><a href="1">A</a></div><div><a href="2">B</a></div>',
+        # Other controls that the browser itself draws this small.
+        "<div><select><option>A</select></div><div><select><option>B</select></div>",
+        '<div><input type="range"></div><div><input type="range"></div>',
+        '<div><input type="file"></div><div><input type="file"></div>',
+        # Links that cannot be clicked, such as the current page in a row of page numbers.
+        f'<div style="display: flex; pointer-events: none">'
+        f'<a href="1" style="{SMALL}"></a><a href="2" style="{SMALL}"></a></div>',
     ],
 )
 def test_targets_that_are_fine(snapshot, html):
@@ -61,6 +70,29 @@ def test_close_menu_links_are_reported(snapshot):
     findings = target_size.check(page)
     assert len(findings) == 3
     assert "pixels and very close" in findings[0].message
+
+
+def test_small_target_above_a_wide_one(snapshot):
+    """The circle around "Hi" touches the long link, although their middles are far apart."""
+    page = snapshot("""<ul style="line-height: 18px">
+        <li><a href="1">Hi</a></li><li><a href="2">A link with a much longer text</a></li>
+    </ul>""")
+    (found,) = target_size.check(page)
+    assert "Hi" in found.html
+
+
+def test_small_target_on_a_very_large_one(snapshot):
+    page = snapshot(f"""<a href="1" style="position: absolute; inset: 0 0 auto; height: 5000px">
+        </a><button style="{SMALL}; position: absolute; top: 3000px">B</button>""")
+    assert count(target_size, page) == 1
+
+
+def test_a_page_with_thousands_of_links_is_quick(snapshot):
+    links = f'<a href="1" style="{SMALL}; margin: 8px"></a>' * 5000
+    page = snapshot(f'<div style="line-height: 0">{links}</div>')
+    started = time.monotonic()
+    assert count(target_size, page) == 0
+    assert time.monotonic() - started < 10  # comparing all pairs takes far longer
 
 
 def test_fixed_bar_is_not_a_neighbour_of_the_page_below(snapshot):

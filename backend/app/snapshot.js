@@ -427,10 +427,14 @@
   /** Controls that still have the browser's own look are exempt from the size rule. */
   function hasBrowserLook(element) {
     const style = getComputedStyle(element);
-    if (element.type === 'checkbox' || element.type === 'radio') {
-      return style.appearance === 'auto' && element.offsetWidth <= 13;
+    const { type } = element;
+    if (type === 'file' || element.localName === 'select') {
+      return style.fontSize === '13.3333px' && style.paddingTop === '0px';
     }
-    return ['inset', 'outset'].includes(style.borderTopStyle) && style.appearance !== 'none';
+    if (style.appearance === 'none') return false;
+    if (type === 'checkbox' || type === 'radio') return element.offsetWidth <= 13;
+    if (type === 'range') return element.offsetHeight === 16;
+    return ['inset', 'outset'].includes(style.borderTopStyle);
   }
 
   function targetFactsOf(element, isFixed) {
@@ -457,7 +461,7 @@
       fixed: isFixed,
       inSentence: small && isInSentence(element),
       browserLook: small && hasBrowserLook(element),
-      inactive: isInactive(element),
+      inactive: isInactive(element) || getComputedStyle(element).pointerEvents === 'none',
     };
   }
 
