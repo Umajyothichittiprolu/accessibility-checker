@@ -1,0 +1,106 @@
+@use 'tools' as *;
+
+ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 2px solid $ink;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.375rem 1rem;
+  align-items: center;
+  max-width: none;
+  padding-block: 1rem;
+  border-bottom: 1px solid $rule;
+}
+
+p {
+  margin: 0;
+}
+
+.score {
+  grid-row: span 2;
+  align-self: start;
+
+  strong {
+    font-size: 2.25rem;
+    font-weight: 800;
+    font-stretch: 75%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  small {
+    color: $muted;
+  }
+}
+
+.status {
+  font-weight: 650;
+
+  &.failed {
+    color: $critical;
+  }
+}
+
+.page {
+  a {
+    font-size: 1.125rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+}
+
+.address {
+  overflow: hidden;
+  color: $muted;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date {
+  color: $muted;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 0.25rem 1rem;
+  font-size: $small-font-size;
+
+  &:empty {
+    display: none;
+  }
+
+  span {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+  }
+}
+
+.btn {
+  grid-column: 2;
+  justify-self: start;
+}
+
+@include media-breakpoint-up(lg) {
+  li {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 11rem 21rem auto;
+    gap: 1.5rem;
+  }
+
+  .score {
+    grid-row: auto;
+    align-self: center;
+  }
+
+  .counts,
+  .btn {
+    grid-column: auto;
+  }
+}

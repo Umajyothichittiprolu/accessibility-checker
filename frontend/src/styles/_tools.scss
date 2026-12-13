@@ -11,23 +11,31 @@
 // Put it on a positioned element; the marks sit just outside its corners.
 @mixin crop-marks($length: 14px, $gap: 5px) {
   $line: 2px;
-  $out: -1 * ($length + $gap);
+  $near: $length + $gap - $line;
+  $far: calc(100% - #{$near});
+  $upright: $line $length;
+  $flat: $length $line;
 
   &::before {
     position: absolute;
-    inset: $out;
+    inset: -1 * ($length + $gap);
     pointer-events: none;
     content: '';
-    background:
-      linear-gradient($ink, $ink) ($length + $gap - $line) 0 / $line $length,
-      linear-gradient($ink, $ink) 0 ($length + $gap - $line) / $length $line,
-      linear-gradient($ink, $ink) calc(100% - #{$length + $gap - $line}) 0 / $line $length,
-      linear-gradient($ink, $ink) 100% ($length + $gap - $line) / $length $line,
-      linear-gradient($ink, $ink) ($length + $gap - $line) 100% / $line $length,
-      linear-gradient($ink, $ink) 0 calc(100% - #{$length + $gap - $line}) / $length $line,
-      linear-gradient($ink, $ink) calc(100% - #{$length + $gap - $line}) 100% / $line $length,
-      linear-gradient($ink, $ink) 100% calc(100% - #{$length + $gap - $line}) / $length $line;
+    background-image:
+      linear-gradient($ink, $ink), linear-gradient($ink, $ink), linear-gradient($ink, $ink),
+      linear-gradient($ink, $ink), linear-gradient($ink, $ink), linear-gradient($ink, $ink),
+      linear-gradient($ink, $ink), linear-gradient($ink, $ink);
     background-repeat: no-repeat;
+    background-position:
+      $near 0,
+      $far 0,
+      $near 100%,
+      $far 100%,
+      0 $near,
+      0 $far,
+      100% $near,
+      100% $far;
+    background-size: $upright, $upright, $upright, $upright, $flat, $flat, $flat, $flat;
   }
 }
 

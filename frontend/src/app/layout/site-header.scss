@@ -35,10 +35,15 @@ header {
 
 ul {
   display: flex;
-  gap: 0 1.5rem;
+  flex-wrap: wrap;
+  gap: 0 1.125rem;
   padding: 0;
   margin: 0;
   list-style: none;
+
+  @include media-breakpoint-up(sm) {
+    column-gap: 1.75rem;
+  }
 }
 
 nav a {

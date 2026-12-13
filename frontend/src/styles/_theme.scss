@@ -76,6 +76,7 @@ $spacers: (
 );
 
 // Page width
+$container-padding-x: 2.5rem; // Bootstrap puts half of it on each side
 $container-max-widths: (
   xl: 1320px,
 );

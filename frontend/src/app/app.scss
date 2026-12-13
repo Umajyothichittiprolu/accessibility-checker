@@ -8,7 +8,11 @@
 
 main {
   flex: 1;
-  padding-block: 2.5rem 5rem;
+  padding-block: 1.25rem 4rem;
+
+  @include media-breakpoint-up(md) {
+    padding-block: 2.5rem 5rem;
+  }
 
   // The whole area gets focus from the skip link. A ring around it says nothing.
   &:focus-visible {

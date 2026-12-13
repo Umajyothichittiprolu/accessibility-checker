@@ -1,0 +1,50 @@
+<ul>
+  @for (scan of scans(); track scan.id) {
+    <li>
+      <p class="score">
+        @if (scan.score !== null) {
+          <span class="visually-hidden">Score </span><strong>{{ scan.score }}</strong
+          ><small>/100</small>
+        } @else {
+          <span class="status" [class.failed]="scan.status === 'failed'">{{
+            statusWords[scan.status]
+          }}</span>
+        }
+      </p>
+
+      <div class="page">
+        <a [routerLink]="['/scans', scan.id]">{{ scan.pageTitle || scan.host }}</a>
+        <p class="address">{{ scan.finalUrl || scan.url }}</p>
+      </div>
+
+      <p class="date">{{ scan.createdAt | date: 'd MMM y, HH:mm' }}</p>
+
+      <p class="counts">
+        @if (scan.status === 'done') {
+          @for (severity of severities; track severity) {
+            @if (scan.counts[severity]) {
+              <span>
+                <app-severity-marker [severity]="severity">{{
+                  scan.counts[severity]
+                }}</app-severity-marker>
+                {{ labels[severity] }}
+              </span>
+            }
+          }
+        }
+      </p>
+
+      @if (canDelete()) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="deleteClicked.emit(scan)"
+        >
+          Delete<span class="visually-hidden">
+            check of {{ scan.host }} from {{ scan.createdAt | date: 'd MMM y, HH:mm' }}</span
+          >
+        </button>
+      }
+    </li>
+  }
+</ul>
