@@ -1,0 +1,58 @@
+<div class="board">
+  <div class="sheet">
+    <h1><span class="tag" aria-hidden="true">1</span>See what keeps people out of a web page</h1>
+    <p class="promise">
+      Access Check opens the page, marks common accessibility problems on a screenshot and explains
+      how to fix each one. It cannot find every problem: some need a person.
+    </p>
+    <div class="form">
+      <span class="tag" aria-hidden="true">2</span>
+      <app-scan-form (started)="openReport($event)" />
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>This page, marked up</h2>
+    <ol>
+      <li>
+        <span class="tag" aria-hidden="true">1</span>
+        One main heading. Screen readers can jump straight to it.
+      </li>
+      <li>
+        <span class="tag" aria-hidden="true">2</span>
+        A label that stays visible, so nobody has to remember what the field is for.
+      </li>
+    </ol>
+    <p><a routerLink="/rules">See everything we check</a></p>
+  </div>
+</div>
+
+<section aria-labelledby="recent-title">
+  <div class="section-head">
+    <h2 id="recent-title">Recent checks</h2>
+    <a routerLink="/history">See the full history</a>
+  </div>
+
+  @let state = recent();
+  @switch (state.status) {
+    @case ('loading') {
+      <app-loading-message text="Loading recent checks…" />
+    }
+    @case ('error') {
+      <app-error-message
+        title="Recent checks could not be loaded"
+        [message]="state.message"
+        (retry)="retry()"
+      />
+    }
+    @case ('ready') {
+      @if (state.value.items.length) {
+        <app-scan-list [scans]="state.value.items" />
+      } @else {
+        <app-empty-message title="Nothing checked yet">
+          <p class="mb-0">Enter an address above. The report will also appear here.</p>
+        </app-empty-message>
+      }
+    }
+  }
+</section>
