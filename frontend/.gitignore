@@ -1,0 +1,8 @@
+# Build output and caches
+/dist
+/out-tsc
+/.angular/cache
+/coverage
+
+# Installed packages
+/node_modules
