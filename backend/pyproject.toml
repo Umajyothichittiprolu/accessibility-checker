@@ -14,4 +14,4 @@ ignore = ["SIM905"] # a long list of words is easier to read as one split text
 testpaths = ["tests"]
 pythonpath = ["."]
 # The test client works with httpx; Starlette only announces that this will change one day.
-filterwarnings = ["ignore:Using `httpx`:DeprecationWarning"]
+filterwarnings = ["ignore:Using `httpx`"]
