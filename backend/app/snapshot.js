@@ -477,8 +477,6 @@
 
     const rendered = isRendered(element);
     const isTarget = element.matches(TARGETS);
-    const buttonText =
-      element.localName === 'input' && ['submit', 'button', 'reset'].includes(element.type);
     collected.push({
       element,
       exposed: rendered && !isHidden,
