@@ -1,0 +1,38 @@
+<p class="message">{{ element().message }}</p>
+
+@if (element().contrast; as contrast) {
+  <div class="colours">
+    <div>
+      <p>Now {{ contrast.ratio }}:1, needs {{ contrast.required }}:1</p>
+      <app-contrast-sample [foreground]="contrast.foreground" [background]="contrast.background" />
+      <code>{{ contrast.foreground }} on {{ contrast.background }}</code>
+    </div>
+    @if (contrast.suggestedForeground; as suggested) {
+      <div>
+        <p>Suggested colour</p>
+        <app-contrast-sample [foreground]="suggested" [background]="contrast.background" />
+        <code>{{ suggested }} on {{ contrast.background }}</code>
+      </div>
+    }
+  </div>
+  <p>
+    <a
+      routerLink="/contrast"
+      [queryParams]="{ foreground: contrast.foreground, background: contrast.background }"
+      >Try other colours<span class="visually-hidden">
+        for {{ contrast.foreground }} on {{ contrast.background }}</span
+      ></a
+    >
+  </p>
+}
+
+<dl>
+  <dt>Element</dt>
+  <dd>
+    <code>{{ element().html }}</code>
+  </dd>
+  <dt>Selector</dt>
+  <dd>
+    <code>{{ element().selector }}</code>
+  </dd>
+</dl>
