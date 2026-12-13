@@ -42,6 +42,7 @@ def test_addresses_are_tidied_up(typed, cleaned):
         ("https://example.com\\@127.0.0.1", "backslashes"),
         ("https://example.com/a\nb", "spaces"),
         ("https://example.com/" + "a" * 2048, "too long"),
+        ("https://example.com/\ud83d", "does not look like"),  # half an emoji
     ],
 )
 def test_unusable_addresses_are_explained(typed, reason):

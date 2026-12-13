@@ -49,6 +49,7 @@ def clean_address(text: str, allow_local: bool = False) -> str:
         "This does not look like a web address. Try something like example.com"
     )
     try:
+        address.encode()  # fails for broken characters that cannot be stored or sent
         parts = urlsplit(address)
         host, port = parts.hostname, parts.port
     except ValueError:
