@@ -1,0 +1,70 @@
+@use 'tools' as *;
+
+.intro {
+  font-size: 1.1875rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3.5rem;
+  margin-top: 2.5rem;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 5rem;
+  }
+}
+
+section + section {
+  margin-top: 3rem;
+}
+
+h2 {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.rules {
+  border-top: 2px solid $ink;
+}
+
+details {
+  border-bottom: 1px solid $ink;
+}
+
+summary {
+  // Long titles wrap next to the arrow, not below it.
+  padding: 1rem 0 1rem 1.375rem;
+  text-indent: -1.375rem;
+
+  h3 {
+    display: inline;
+    margin-left: 0.25rem;
+  }
+
+  &:hover h3 {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.2em;
+  }
+}
+
+app-rule-explanation {
+  display: block;
+  padding: 0 0 1.75rem 1.375rem;
+}
+
+.background ul {
+  padding-left: 1.25rem;
+}
+
+.limits {
+  padding: 1.5rem;
+  background: $board;
+}
+
+.limits p:last-child {
+  margin: 0;
+}

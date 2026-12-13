@@ -1,0 +1,87 @@
+<h1>What we check</h1>
+<p class="intro">
+  Every check looks for one kind of problem that keeps people from using a page. Most come from WCAG
+  2.2, the international guideline for accessible websites, at levels A and AA.
+</p>
+
+<div class="layout">
+  <div>
+    @let current = state();
+    @switch (current.status) {
+      @case ('loading') {
+        <app-loading-message text="Loading the checks…" />
+      }
+      @case ('error') {
+        <app-error-message
+          title="The checks could not be loaded"
+          [message]="current.message"
+          (retry)="retry()"
+        />
+      }
+      @case ('ready') {
+        @for (group of current.value; track group.severity) {
+          <section [attr.aria-labelledby]="'group-' + group.severity">
+            <h2 [id]="'group-' + group.severity">
+              <app-severity-marker [severity]="group.severity" />
+              {{ labels[group.severity] }}
+            </h2>
+            <p>{{ meanings[group.severity] }}</p>
+            <div class="rules">
+              @for (rule of group.rules; track rule.ruleId) {
+                <details>
+                  <summary>
+                    <h3>{{ rule.title }}</h3>
+                  </summary>
+                  <app-rule-explanation [rule]="rule" />
+                </details>
+              }
+            </div>
+          </section>
+        } @empty {
+          <app-empty-message title="There are no checks">
+            <p class="mb-0">This installation has no checks switched on.</p>
+          </app-empty-message>
+        }
+      }
+    }
+  </div>
+
+  <div class="background">
+    <section aria-labelledby="score-title">
+      <h2 id="score-title">How the score works</h2>
+      <p>Every page starts with 100 points. Each kind of problem takes points away:</p>
+      <ul>
+        <li>10 for a critical problem</li>
+        <li>6 for a serious problem</li>
+        <li>3 for a moderate problem</li>
+      </ul>
+      <p>
+        More elements with the same problem cost more, but each one counts less: three elements cost
+        twice as much as one, seven cost three times as much. The score cannot go below 0.
+      </p>
+      <p>
+        The score helps you compare a page with itself over time. It is not a certificate, and 100
+        does not mean that everyone can use the page.
+      </p>
+    </section>
+
+    <section class="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">What a program cannot find</h2>
+      <p>These questions need a person:</p>
+      <ul>
+        <li>Does the text alternative describe what the picture shows?</li>
+        <li>
+          Can you reach and use everything with only the keyboard, in an order that makes sense?
+        </li>
+        <li>Can you always see where the keyboard focus is?</li>
+        <li>Do videos have correct captions?</li>
+        <li>Are error messages clear, and do they say how to continue?</li>
+        <li>Is the language easy to understand?</li>
+      </ul>
+      <p>
+        Only one page is checked, as it looks right after loading. Menus, dialogs and later steps
+        stay unchecked.
+      </p>
+    </section>
+  </div>
+</div>
