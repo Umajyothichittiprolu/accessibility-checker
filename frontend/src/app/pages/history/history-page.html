@@ -1,0 +1,80 @@
+<h1>History</h1>
+<p>Everyone who uses this installation shares these reports.</p>
+
+<form role="search" (submit)="$event.preventDefault(); runSearch()">
+  <label class="form-label" for="search">Search by address or page title</label>
+  <div class="row">
+    <input
+      #searchField
+      id="search"
+      class="form-control"
+      type="search"
+      maxlength="200"
+      autocomplete="off"
+      [value]="searchText()"
+      (input)="searchText.set(searchField.value)"
+    />
+    <button type="submit" class="btn btn-primary">Search</button>
+    @if (search()) {
+      <button type="button" class="btn btn-outline-primary" (click)="clearSearch()">
+        Show all
+      </button>
+    }
+  </div>
+</form>
+
+<h2 #resultsTitle tabindex="-1">
+  {{ search() ? 'Reports for “' + search() + '”' : 'All reports' }}
+</h2>
+
+@let current = state();
+@switch (current.status) {
+  @case ('loading') {
+    <app-loading-message text="Loading reports…" />
+  }
+  @case ('error') {
+    <app-error-message
+      title="The reports could not be loaded"
+      [message]="current.message"
+      (retry)="reload()"
+    />
+  }
+  @case ('ready') {
+    @if (current.value.items.length) {
+      <app-scan-list
+        [scans]="current.value.items"
+        [canDelete]="true"
+        (deleteClicked)="deleteDialog.open($event)"
+      />
+      @if (pageCount() > 1) {
+        <nav class="pages" aria-label="Pages of reports">
+          @if (page() > 1) {
+            <button type="button" class="btn btn-outline-primary" (click)="goToPage(page() - 1)">
+              Newer
+            </button>
+          }
+          <p>Page {{ page() }} of {{ pageCount() }}</p>
+          @if (page() < pageCount()) {
+            <button type="button" class="btn btn-outline-primary" (click)="goToPage(page() + 1)">
+              Older
+            </button>
+          }
+        </nav>
+      }
+    } @else if (search()) {
+      <app-empty-message title="No report matches this search">
+        <p class="mb-0">Try a shorter word, or only a part of the address.</p>
+      </app-empty-message>
+    } @else if (page() > 1) {
+      <app-empty-message title="There are no reports on this page">
+        <p class="mb-0"><a routerLink="/history">Go to the newest reports</a></p>
+      </app-empty-message>
+    } @else {
+      <app-empty-message title="Nothing checked yet">
+        <p class="mb-0"><a routerLink="/">Check your first page</a></p>
+      </app-empty-message>
+    }
+  }
+}
+
+<app-delete-scan-dialog #deleteDialog (deleted)="afterDelete()" />

@@ -90,8 +90,12 @@ p {
 
 @include media-breakpoint-up(lg) {
   li {
-    grid-template-columns: 5.5rem minmax(0, 1fr) 11rem 21rem auto;
+    grid-template-columns: 5.5rem minmax(0, 1fr) 11rem 21rem;
     gap: 1.5rem;
+  }
+
+  .can-delete li {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 11rem 21rem 4.5rem;
   }
 
   .score {
@@ -99,8 +103,12 @@ p {
     align-self: center;
   }
 
-  .counts,
+  .counts {
+    grid-column: 4;
+  }
+
   .btn {
-    grid-column: auto;
+    grid-column: 5;
+    justify-self: end;
   }
 }

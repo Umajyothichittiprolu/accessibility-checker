@@ -1,4 +1,4 @@
-<ul>
+<ul [class.can-delete]="canDelete()">
   @for (scan of scans(); track scan.id) {
     <li>
       <p class="score">
@@ -32,7 +32,7 @@
         }
       </p>
 
-      @if (canDelete()) {
+      @if (canDelete() && scan.status !== 'running') {
         <button
           type="button"
           class="btn btn-sm btn-outline-primary"

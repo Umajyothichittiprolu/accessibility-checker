@@ -1,0 +1,32 @@
+@use 'tools' as *;
+
+form {
+  max-width: 44rem;
+  margin-block: 2rem 3rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.form-control {
+  flex: 1 1 14rem;
+}
+
+h2 {
+  overflow-wrap: anywhere;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1.5rem;
+
+  p {
+    margin: 0;
+  }
+}
