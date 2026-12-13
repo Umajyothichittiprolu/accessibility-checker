@@ -3,7 +3,7 @@
 @if (element().contrast; as contrast) {
   <div class="colours">
     <div>
-      <p>Now {{ contrast.ratio }}:1, needs {{ contrast.required }}:1</p>
+      <p>Now {{ contrast.ratio | number: '1.0-2' }}:1, needs {{ contrast.required }}:1</p>
       <app-contrast-sample [foreground]="contrast.foreground" [background]="contrast.background" />
       <code>{{ contrast.foreground }} on {{ contrast.background }}</code>
     </div>

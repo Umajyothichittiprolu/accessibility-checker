@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -10,7 +11,7 @@ import { ContrastSample } from '../../shared/contrast-sample';
  */
 @Component({
   selector: 'app-element-details',
-  imports: [RouterLink, ContrastSample],
+  imports: [DecimalPipe, RouterLink, ContrastSample],
   templateUrl: './element-details.html',
   styleUrl: './element-details.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
