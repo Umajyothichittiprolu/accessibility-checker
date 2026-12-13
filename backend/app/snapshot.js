@@ -11,6 +11,8 @@
   const MAX_REFERENCES = 50; // ids in one attribute
   const SKIPPED = new Set(['script', 'style', 'noscript', 'template', 'head']);
   const FORM_CONTROLS = new Set(['input', 'select', 'textarea']);
+  // What is inside these is shown only by browsers that do not know the element.
+  const FALLBACK_ONLY = new Set(['video', 'audio', 'iframe']);
   const PICTURES = new Set(['img', 'video', 'canvas', 'svg', 'iframe', 'object', 'embed']);
 
   const NAMED =
@@ -59,6 +61,9 @@
     }
     return element.checkVisibility({ visibilityProperty: true });
   }
+
+  const isInputButton = (element) =>
+    element.localName === 'input' && ['submit', 'button', 'reset'].includes(element.type);
 
   /** Shorten a text. toWellFormed repairs an emoji that was cut in half. */
   const clip = (text, length) => text.slice(0, length).toWellFormed();
@@ -140,10 +145,17 @@
 
   // ---------- Accessible names: the words a screen reader announces ----------
 
+  /**
+   * Leave out characters that nobody hears: the "private" ones that icon fonts use,
+   * and invisible ones such as the zero-width space.
+   */
+  const spoken = (text) => text.replace(/[\p{Co}\u00ad\u200b-\u200d\u2060\ufeff]/gu, '');
+
   function pseudoText(element, which) {
-    const match = /^"(.*)"/s.exec(getComputedStyle(element, which).content);
-    // Icon fonts use "private" characters that have no meaning when read aloud.
-    return match ? match[1].replace(/\p{Co}/gu, '') : '';
+    const { content } = getComputedStyle(element, which);
+    // CSS can give generated content its own text alternative: content: "★" / "Favourite"
+    const match = / \/ "(.*)"$/s.exec(content) || /^"(.*)"/s.exec(content);
+    return match ? spoken(match[1]) : '';
   }
 
   function svgText(svg) {
@@ -152,9 +164,9 @@
   }
 
   function textOf(node, { includeHidden = false, followReferences = true } = {}) {
-    if (node.nodeType === Node.TEXT_NODE) return node.data.replace(/\p{Co}/gu, '');
+    if (node.nodeType === Node.TEXT_NODE) return spoken(node.data);
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
-    if (SKIPPED.has(node.localName)) return '';
+    if (SKIPPED.has(node.localName) || FALLBACK_ONLY.has(node.localName)) return '';
     const hidden = node.getAttribute('aria-hidden') === 'true' || !isRendered(node);
     if (hidden && !includeHidden) return '';
 
@@ -166,6 +178,7 @@
     if (label) return label;
     if (node.localName === 'img') return node.alt || node.title;
     if (node.localName === 'svg') return svgText(node);
+    if (isInputButton(node)) return node.value;
     // A label may wrap its own field; the field's options are not part of the label.
     if (FORM_CONTROLS.has(node.localName)) return '';
 
@@ -193,16 +206,20 @@
 
   function namePartsOf(element) {
     const short = (text) => clip(text.trim().replace(/\s+/g, ' '), 200);
-    const inside = childNodesOf(element).map((child) => textOf(child)).join(' ');
-    const ownText = FORM_CONTROLS.has(element.localName)
-      ? ''
-      : `${pseudoText(element, '::before')} ${inside} ${pseudoText(element, '::after')}`;
+    const inside = () => childNodesOf(element).map((child) => textOf(child)).join(' ');
+    let content = '';
+    if (element.localName === 'svg') {
+      content = svgText(element);
+    } else if (!FORM_CONTROLS.has(element.localName) && element.getAttribute('role') !== 'img') {
+      // Text inside role="img" is part of the picture, so it is not a name.
+      content = `${pseudoText(element, '::before')} ${inside()} ${pseudoText(element, '::after')}`;
+    }
     return {
       labelledby: short(labelledByText(element)),
       ariaLabel: short(element.getAttribute('aria-label') || ''),
       label: short([...(element.labels || [])].map(referencedText).join(' ')),
       value: element.localName === 'input' ? short(element.getAttribute('value') || '') : '',
-      content: short(element.localName === 'svg' ? svgText(element) : ownText),
+      content: short(content),
     };
   }
 
@@ -450,7 +467,7 @@
       isInsideControl,
       isNamed: element.matches(NAMED),
       isTarget: isTarget && !isInsideTarget,
-      hasText: ownTextNodes(element).length > 0 || buttonText,
+      hasText: ownTextNodes(element).length > 0 || isInputButton(element),
     });
 
     if (element.localName === 'svg') return; // its parts are one picture

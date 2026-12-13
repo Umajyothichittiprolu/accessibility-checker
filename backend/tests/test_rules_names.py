@@ -16,6 +16,7 @@ def count(rule, page):
         '<input type="image" src="x.jpg">',
         '<div role="img" style="width: 50px; height: 50px"></div>',
         '<svg role="img" width="50" height="50"><circle r="9"/></svg>',
+        '<div role="img">★★★</div>',
         '<a href="/">Home <img src="x.jpg" width="50" height="50"></a>',
     ],
 )
@@ -144,6 +145,9 @@ def test_button_that_is_fine(snapshot, html):
         '<a href="/"><svg width="9" height="9"></svg></a>',
         '<a href="/"><span style="display: none">Home</span></a>',
         '<span role="link" tabindex="0"></span>',
+        '<a href="/">&#8203;</a>',  # a zero-width space
+        '<a href="/"><video>Your browser cannot play this</video></a>',
+        "<style>a::before { content: '★' / '' }</style><a href='/'></a>",
     ],
 )
 def test_link_without_name(snapshot, html):
@@ -161,6 +165,8 @@ def test_link_without_name(snapshot, html):
         '<a href="/" aria-hidden="true" tabindex="-1"></a>',
         '<a id="self" href="/" aria-label="Read more" aria-labelledby="self title"></a>'
         '<h2 id="title">News</h2>',
+        '<a href="/"><input type="button" value="Home"></a>',
+        "<style>a::before { content: '★' / 'Favourites' }</style><a href='/'></a>",
     ],
 )
 def test_link_that_is_fine(snapshot, html):
