@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, inject, input, output } from '@angular/core';
 
 /** Says what went wrong and offers to try again. */
 @Component({
@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <h2>{{ title() }}</h2>
       <p>{{ message() }}</p>
     </div>
-    <button type="button" class="btn btn-outline-primary" (click)="retry.emit()">Try again</button>
+    <button type="button" class="btn btn-outline-primary" (click)="tryAgain()">Try again</button>
   `,
   styles: `
     :host {
@@ -28,4 +28,12 @@ export class ErrorMessage {
   readonly title = input('This did not work');
   readonly message = input.required<string>();
   readonly retry = output();
+  private readonly document = inject(DOCUMENT);
+
+  protected tryAgain(): void {
+    // This message goes away now. Without a new place, keyboard users would be
+    // thrown back to the top of the page.
+    this.document.querySelector('main')?.focus({ preventScroll: true });
+    this.retry.emit();
+  }
 }
