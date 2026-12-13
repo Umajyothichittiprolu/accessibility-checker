@@ -160,9 +160,12 @@ def scan_page(url: str, settings: Settings, stop: EmergencyStop) -> ScannedPage:
                     timer.start()
                     return examine(browser, url, proxy, settings)
                 finally:
-                    timer.cancel()
-                    stop.forget()
-                    browser.close()
+                    try:
+                        # The timer still runs, in case the browser does not want to close.
+                        browser.close()
+                    finally:
+                        timer.cancel()
+                        stop.forget()
         except PlaywrightError as error:
             if stop.was_used:
                 raise ScanFailed(TOOK_TOO_LONG) from None

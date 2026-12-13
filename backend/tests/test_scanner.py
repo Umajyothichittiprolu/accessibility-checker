@@ -4,6 +4,7 @@ import json
 import time
 
 import pytest
+from playwright.sync_api import Browser
 
 from app.config import Settings
 from app.rules import ALL_RULES
@@ -259,3 +260,15 @@ def test_stop_before_the_browser_is_ready():
     stop.press()
     with local_server({"/": GOOD_PAGE}) as site, pytest.raises(ScanFailed):
         scan_page(site.url, Settings(_env_file=None, allow_local_sites=True), stop)
+
+
+def test_browser_that_does_not_close_is_stopped(monkeypatch):
+    def close(browser):
+        browser.contexts[0].pages[0].evaluate("while (true) {}")  # waits for ever
+
+    monkeypatch.setattr(Browser, "close", close)
+    with local_server({"/": GOOD_PAGE}) as site:
+        started = time.monotonic()
+        reason = reason_for_failure(site.url, page_timeout_seconds=6, examine_timeout_seconds=0)
+    assert reason == "The page took too long to load, so the scan was stopped."
+    assert time.monotonic() - started < 20
