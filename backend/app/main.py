@@ -1,5 +1,6 @@
 """Puts the application together. Start it with: uvicorn app.main:app --reload"""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -9,7 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.database import create_client
 from app.errors import add_error_handlers
-from app.routes import health
+from app.routes import health, reference, scans
+from app.throttle import Throttle
+from app.worker import ScanWorker
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -19,7 +22,12 @@ def create_app(settings: Settings) -> FastAPI:
         client = create_client(settings)
         app.state.settings = settings
         app.state.database = client[settings.database_name]
+        app.state.throttle = Throttle(settings.scans_per_minute)
+        app.state.queue_lock = asyncio.Lock()
+        app.state.worker = ScanWorker(app.state.database, settings)
+        app.state.worker.start()
         yield
+        await app.state.worker.stop()
         await client.close()
 
     app = FastAPI(
@@ -39,7 +47,8 @@ def create_app(settings: Settings) -> FastAPI:
     add_error_handlers(app)
 
     api = APIRouter(prefix="/api")
-    api.include_router(health.router)
+    for router in (scans.router, reference.router, health.router):
+        api.include_router(router)
     app.include_router(api)
     return app
 

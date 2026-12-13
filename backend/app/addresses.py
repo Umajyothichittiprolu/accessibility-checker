@@ -82,7 +82,7 @@ def look_up(host: str, port: int) -> list[Endpoint]:
     # 127.0.0.1 can also be written as 127.1, 0x7f.1 or 2130706433. Browsers accept all
     # of these, so turn them into the usual form first. Normal names stay as they are.
     with suppress(OSError, UnicodeError):
-        host = socket.inet_ntoa(socket.inet_aton(host))
+        host = socket.inet_ntoa(socket.inet_aton(host.rstrip(".")))
     try:
         answers = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except UnicodeError as error:  # a name that can never exist, such as "a..b"
