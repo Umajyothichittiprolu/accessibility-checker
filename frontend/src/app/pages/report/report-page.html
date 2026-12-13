@@ -70,7 +70,9 @@
         />
         <p class="other"><a routerLink="/">Check another address</a></p>
       }
-      @case ('done') {}
+      @case ('done') {
+        <app-report-summary [scan]="scan" />
+      }
     }
   }
 }

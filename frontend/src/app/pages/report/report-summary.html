@@ -1,0 +1,44 @@
+<section class="top" aria-labelledby="score-title">
+  <div>
+    <h2 id="score-title" class="visually-hidden">Score</h2>
+    <p class="score">
+      <strong>{{ score() }}</strong> <span>out of 100</span>
+    </p>
+    <div class="ruler" aria-hidden="true"><span [style.left.%]="score()"></span></div>
+    <p class="meaning">{{ meaning() }}</p>
+    <p class="note">
+      Automatic checks find only part of all problems, so even 100 is not a certificate.
+      <a routerLink="/rules">How the score works</a>
+    </p>
+  </div>
+
+  <div>
+    <h2>Change over time</h2>
+    @if (scan().previous; as previous) {
+      <p>
+        {{ change() }} on
+        <a [routerLink]="['/scans', previous.id]">{{ previous.createdAt | date: 'd MMM y' }}</a>.
+        Since then, {{ previous.newCount }}
+        {{ previous.newCount === 1 ? 'problem' : 'problems' }} appeared and
+        {{ previous.fixedCount }} went away.
+      </p>
+    }
+    <app-trend-chart [scanId]="scan().id" />
+  </div>
+</section>
+
+<section aria-labelledby="counts-title">
+  <h2 id="counts-title" class="visually-hidden">Affected elements by severity</h2>
+  <ul class="counts">
+    @for (severity of severities; track severity) {
+      <li>
+        <p class="count">
+          <strong>{{ scan().counts[severity] }}</strong>
+          <app-severity-marker [severity]="severity" />
+          {{ labels[severity] }}
+        </p>
+        <p class="count-meaning">{{ severityMeanings[severity] }}</p>
+      </li>
+    }
+  </ul>
+</section>
