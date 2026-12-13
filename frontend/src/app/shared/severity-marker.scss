@@ -16,6 +16,13 @@
   line-height: 1;
   color: $white;
   border: 2px solid;
+
+  // Without a number it is a small symbol next to a word.
+  &:empty {
+    min-width: 0.875rem;
+    height: 0.875rem;
+    padding: 0;
+  }
 }
 
 // Solid square

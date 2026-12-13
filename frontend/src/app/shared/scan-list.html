@@ -24,10 +24,8 @@
           @for (severity of severities; track severity) {
             @if (scan.counts[severity]) {
               <span>
-                <app-severity-marker [severity]="severity">{{
-                  scan.counts[severity]
-                }}</app-severity-marker>
-                {{ labels[severity] }}
+                <app-severity-marker [severity]="severity" />
+                <strong>{{ scan.counts[severity] }}</strong> {{ labels[severity] }}
               </span>
             }
           }
